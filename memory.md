@@ -59,3 +59,9 @@
 ## Staging: admin open (2026-12-11)
 - Login removed for staging: `/admin` opens straight to the dashboard (`OPEN_ADMIN` in server.js). `ADMIN_REQUIRE_LOGIN=1 node server.js` restores the login. Writes still need the `x-ga` header. Re-enable the login before any public launch (anyone can edit content and read enquiries while open).
 - `data/` is fully git-ignored (db, backups, visits, secrets); `uploads/` too.
+
+## Deployment readiness (2026-12-16)
+- Target host: Hostinger Business (Node.js Apps) — chosen over Railway because already paid; Railway Hobby (~$5/mo, 5 GB volume) is the fallback. Storage on Hostinger is shared across all sites on the account (200 GB pool).
+- Server env: `DATA_DIR` (db, backups, visits, uploads — keep outside app folder), `NODE_ENV=production` (login ON; local run stays open), `ADMIN_PASSWORD`, `COOKIE_SECURE=1`, `TRUST_PROXY=n`, `ADMIN_OPEN=1` (public staging override), `PORT`/`HOST` from host, optional `.env`. `/healthz` for health checks. See DEPLOY.md and .env.example.
+- Moving host later = same repo + same env vars + copy `DATA_DIR`.
+- Unverified: whether the user's hPanel has "Node.js Apps"; TRUST_PROXY hop count on Hostinger; host request-size limit vs 8 MB uploads.

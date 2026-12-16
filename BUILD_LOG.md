@@ -70,3 +70,8 @@
 
 ## 2026-12-11 — Admin opened for staging + push
 - Admin no longer asks for a login (`ADMIN_REQUIRE_LOGIN=1` brings it back); sidebar shows "staging · no login", sign-out hidden. Added README.md. `data/` fully git-ignored.
+
+## 2026-12-16 — Hostinger deployment readiness
+- server.js: `DATA_DIR`/`UPLOADS_DIR`, `.env` loader, PORT as number or socket, HOST defaults to all interfaces when host sets PORT, `TRUST_PROXY` (real client IP from X-Forwarded-For, counted from the right), `COOKIE_SECURE`, `/healthz`, production defaults to login ON (`ADMIN_OPEN=1` overrides), uploads served from their own folder, data folder blocked from static serving wherever it sits.
+- Added DEPLOY.md, .env.example; README updated; `.env` git-ignored.
+- Tested a production-style instance (NODE_ENV=production, DATA_DIR outside app, TRUST_PROXY=1, COOKIE_SECURE=1): admin locked without login, login ok with Secure cookie, upload landed in DATA_DIR/uploads and was served, db/server/.env paths 404, rate limit keyed on real IP (spoofed left XFF ignored), /healthz ok. Not tested on Hostinger itself.

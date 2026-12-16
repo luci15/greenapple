@@ -2,7 +2,7 @@
 /*
  * Greenapple — site + admin backend. Zero dependencies (Node 18+).
  *   node server.js            -> http://localhost:5173  (site)  /admin/ (panel)
- * Storage: data/db.json   Uploads: uploads/
+ * Storage: data/db.json   Uploads: uploads/   (set DATA_DIR to move both; see DEPLOY.md)
  */
 const http = require('http');
 const fs = require('fs');
@@ -10,16 +10,34 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = __dirname;
-const DATA = path.join(ROOT, 'data');
-const UPLOADS = path.join(ROOT, 'uploads');
+
+// Optional .env file next to server.js (KEY=value per line). Real environment variables win.
+try {
+  for (const line of fs.readFileSync(path.join(ROOT, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/i);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+} catch { /* no .env file */ }
+
+// Where content and uploads live. Set DATA_DIR to a folder OUTSIDE the app folder in production,
+// so redeploys never touch it (db.json, backups, visits, uploads/ all go inside it).
+const DATA = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
+const UPLOADS = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : process.env.DATA_DIR ? path.join(DATA, 'uploads') : path.join(ROOT, 'uploads');
 const DB_FILE = path.join(DATA, 'db.json');
 const SECRET_FILE = path.join(DATA, '.secret');
 const CRED_FILE = path.join(DATA, 'admin-credentials.txt');
-const PORT = +process.env.PORT || 5173;
-const HOST = process.env.HOST || '127.0.0.1';
+const PROD = process.env.NODE_ENV === 'production';
+// PORT may be a number, or (on some hosts) a socket/pipe name. When a host supplies PORT, listen on all interfaces.
+const PORT = /^\d+$/.test(process.env.PORT || '') ? +process.env.PORT : process.env.PORT || 5173;
+const HOST = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
+// Number of reverse proxies in front of this server (so visitor IPs and rate limits use the real client IP).
+const TRUST_PROXY = Math.max(0, +process.env.TRUST_PROXY || 0);
+// Set COOKIE_SECURE=1 once the site is served over https.
+const COOKIE_SECURE = process.env.COOKIE_SECURE === '1';
 const SESSION_MS = 8 * 60 * 60 * 1000;
-// STAGING: the admin is open to anyone who visits /admin. Set ADMIN_REQUIRE_LOGIN=1 to turn the login back on.
-const OPEN_ADMIN = process.env.ADMIN_REQUIRE_LOGIN !== '1';
+// The admin is open (no login) when running locally. In production (NODE_ENV=production) the login is ON
+// unless you explicitly set ADMIN_OPEN=1. ADMIN_REQUIRE_LOGIN=1 forces the login on anywhere.
+const OPEN_ADMIN = process.env.ADMIN_REQUIRE_LOGIN !== '1' && (!PROD || process.env.ADMIN_OPEN === '1');
 
 fs.mkdirSync(DATA, { recursive: true });
 fs.mkdirSync(UPLOADS, { recursive: true });
@@ -121,7 +139,13 @@ function limited(key, max, windowMs) {
   return h.n > max;
 }
 setInterval(() => { const t = Date.now(); for (const [k, v] of hits) if (v.reset < t) hits.delete(k); }, 60000).unref();
-const ipOf = (req) => req.socket.remoteAddress || '';
+const ipOf = (req) => {
+  if (TRUST_PROXY) { // the proxy appends the address it saw; count back from the right so clients can't spoof it
+    const f = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (f.length) return f[Math.max(0, f.length - TRUST_PROXY)];
+  }
+  return req.socket.remoteAddress || '';
+};
 
 /* ---------------------------------------------------------------- auth */
 function sign(p) {
@@ -144,7 +168,7 @@ function cookie(req, name) {
   const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(name + '='));
   return m ? m.slice(name.length + 1) : '';
 }
-const sessionCookie = (v, maxAge) => `ga_sid=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+const sessionCookie = (v, maxAge) => `ga_sid=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
 
 /* ---------------------------------------------------------- validation */
 const IMG_PATH = /^(img|uploads)\/[\w.\-]+\.(webp|png|jpe?g)$/i;
@@ -198,7 +222,7 @@ function trackVisit(req, res, pagePath) {
   if (/prefetch|prerender/i.test(req.headers['sec-purpose'] || req.headers.purpose || '')) return;
   if (verify(cookie(req, 'ga_sid'))) return;                 // the admin's own visits are left out
   let vid = cookie(req, 'ga_v');
-  if (!/^[a-f0-9]{16}$/.test(vid)) { vid = crypto.randomBytes(8).toString('hex'); res.setHeader('Set-Cookie', `ga_v=${vid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000`); }
+  if (!/^[a-f0-9]{16}$/.test(vid)) { vid = crypto.randomBytes(8).toString('hex'); res.setHeader('Set-Cookie', `ga_v=${vid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000${COOKIE_SECURE ? '; Secure' : ''}`); }
   let ref = '';
   try { const u = new URL(req.headers.referer || ''); if (u.host !== req.headers.host) ref = u.host.replace(/^www\./, '').slice(0, 80); } catch { /* no referrer */ }
   const row = { t: Date.now(), v: vid, p: pagePath, r: ref };
@@ -559,6 +583,9 @@ const MIME = {
   '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2'
 };
 const PRIVATE = new Set(['server.js', 'seed.js', 'package.json']);
+// Top-level folders that are never served (plus the data folder, if it sits inside the app folder).
+const BLOCKED_TOP = new Set(['data', 'node_modules']);
+{ const r = path.relative(ROOT, DATA); if (r && !r.startsWith('..') && !path.isAbsolute(r)) BLOCKED_TOP.add(r.split(path.sep)[0]); }
 const ADMIN_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'";
 
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -581,13 +608,14 @@ function serveStatic(req, res, pathname) {
   if (rel.endsWith('/')) rel += 'index.html';
   rel = rel.replace(/^\/+/, '');
   const parts = rel.split('/');
-  if (parts.some((p) => p.startsWith('.') || p === '..' || p.includes('\0') || p.includes('\\')) || PRIVATE.has(rel) || ['data', 'node_modules'].includes(parts[0])) {
+  if (parts.some((p) => p.startsWith('.') || p === '..' || p.includes('\0') || p.includes('\\')) || PRIVATE.has(rel) || BLOCKED_TOP.has(parts[0])) {
     return send(res, 404, 'Not found');
   }
   const ext = path.extname(rel).toLowerCase();
   const type = MIME[ext];
-  const file = path.join(ROOT, rel);
-  if (!type || !file.startsWith(ROOT + path.sep)) return send(res, 404, 'Not found');
+  const base = parts[0] === 'uploads' && parts.length > 1 ? UPLOADS : ROOT; // uploads may live outside the app folder
+  const file = base === UPLOADS ? path.join(UPLOADS, parts.slice(1).join('/')) : path.join(ROOT, rel);
+  if (!type || !file.startsWith(base + path.sep)) return send(res, 404, 'Not found');
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found');
     const h = { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': /^image\//.test(type) ? 'public, max-age=3600' : 'no-cache' };
@@ -603,6 +631,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname, method = req.method;
+    if (p === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
     if (p === '/content.js') {
       return send(res, 200, RUNTIME + JSON.stringify(publicContent()) + ');', { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
     }
@@ -621,7 +650,10 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, status, { error: status === 500 ? 'Server error' : e.message });
   }
 });
-server.listen(PORT, HOST, () => {
-  console.log(`  Greenapple site   http://localhost:${PORT}/`);
-  console.log(`  Admin panel       http://localhost:${PORT}/admin/${OPEN_ADMIN ? '   (OPEN — no login; set ADMIN_REQUIRE_LOGIN=1 to enable it)' : ''}`);
-});
+const where = typeof PORT === 'number' ? `http://localhost:${PORT}` : `socket ${PORT}`;
+const started = () => {
+  console.log(`  Greenapple site   ${where}/`);
+  console.log(`  Admin panel       ${where}/admin/   ${OPEN_ADMIN ? '(OPEN — no login; set NODE_ENV=production or ADMIN_REQUIRE_LOGIN=1 to enable it)' : '(login required)'}`);
+  console.log(`  Data folder       ${DATA}\n  Uploads folder    ${UPLOADS}`);
+};
+if (typeof PORT === 'number') server.listen(PORT, HOST, started); else server.listen(PORT, started);
