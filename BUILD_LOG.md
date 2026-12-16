@@ -120,3 +120,5 @@
 
 ## Projects masonry (2026-12-16)
 - projects.css: grid replaced with CSS-columns masonry (3 cols, 2 on <=900px) with cycling aspect ratios; filter still works. Fixed Krishna Raj data-loc (other -> mumbai).
+
+- Products overview compacted: 4 cols (3 tablet, 2 mobile), square cards; section height ~3900px -> ~2030px at 1440.
