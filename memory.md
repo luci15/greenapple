@@ -65,3 +65,9 @@
 - Server env: `DATA_DIR` (db, backups, visits, uploads — keep outside app folder), `NODE_ENV=production` (login ON; local run stays open), `ADMIN_PASSWORD`, `COOKIE_SECURE=1`, `TRUST_PROXY=n`, `ADMIN_OPEN=1` (public staging override), `PORT`/`HOST` from host, optional `.env`. `/healthz` for health checks. See DEPLOY.md and .env.example.
 - Moving host later = same repo + same env vars + copy `DATA_DIR`.
 - Unverified: whether the user's hPanel has "Node.js Apps"; TRUST_PROXY hop count on Hostinger; host request-size limit vs 8 MB uploads.
+
+## Admin login hardening (2026-12-16)
+- Password/username come from env (`ADMIN_PASSWORD` >=12 chars or the app refuses to start in login mode; `ADMIN_USERNAME`), applied at every start (changing it signs everyone out). Settings page shows a note instead of the change-password form when env-managed.
+- Throttle: per-IP 8/15min then block doubling to 24h; per-account 10/15min lock; counted at attempt start; success clears. Failed attempts delayed ~0.3-0.6s; async scrypt; dummy hash for unknown users; honeypot -> IP block.
+- Sessions are server-side (in-memory; 8h max, 2h idle; restart = sign out all); logout-all bumps `pv`. Origin check on all non-GET admin calls (`PUBLIC_HOST` escape hatch). `data/security.log` + Settings > Sign-in security. noindex, HSTS (COOKIE_SECURE), Permissions-Policy.
+- Known trade-off: account lock lets an attacker keep the owner out of sign-in in 15 min windows. Limits reset on restart; Cloudflare rate limiting suggested for more.

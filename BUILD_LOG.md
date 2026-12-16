@@ -75,3 +75,8 @@
 - server.js: `DATA_DIR`/`UPLOADS_DIR`, `.env` loader, PORT as number or socket, HOST defaults to all interfaces when host sets PORT, `TRUST_PROXY` (real client IP from X-Forwarded-For, counted from the right), `COOKIE_SECURE`, `/healthz`, production defaults to login ON (`ADMIN_OPEN=1` overrides), uploads served from their own folder, data folder blocked from static serving wherever it sits.
 - Added DEPLOY.md, .env.example; README updated; `.env` git-ignored.
 - Tested a production-style instance (NODE_ENV=production, DATA_DIR outside app, TRUST_PROXY=1, COOKIE_SECURE=1): admin locked without login, login ok with Secure cookie, upload landed in DATA_DIR/uploads and was served, db/server/.env paths 404, rate limit keyed on real IP (spoofed left XFF ignored), /healthz ok. Not tested on Hostinger itself.
+
+## 2026-12-16 — Admin login security
+- server.js: env-managed admin user/password, escalating per-IP throttle + per-account lock, failure delay, async scrypt, server-side sessions with idle timeout, logout/logout-all, Origin check, security log + `/security`, noindex/HSTS/Permissions-Policy headers.
+- admin.js Settings: env-managed password note, "Sign out other devices", Sign-in security list. DEPLOY.md documents all of it.
+- Tested on production-style instances: weak/invalid env values refused; per-IP block (8 then 429, other IP unaffected); account lock across 11 IPs; honeypot block; wrong Origin 403; logout and logout-all invalidate sessions; forged cookie 401; env password rotation invalidates old password and sessions; headers present; local mode unchanged. UI checked in browser.

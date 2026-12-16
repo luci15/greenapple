@@ -38,6 +38,14 @@ const SESSION_MS = 8 * 60 * 60 * 1000;
 // The admin is open (no login) when running locally. In production (NODE_ENV=production) the login is ON
 // unless you explicitly set ADMIN_OPEN=1. ADMIN_REQUIRE_LOGIN=1 forces the login on anywhere.
 const OPEN_ADMIN = process.env.ADMIN_REQUIRE_LOGIN !== '1' && (!PROD || process.env.ADMIN_OPEN === '1');
+// Admin account. ADMIN_PASSWORD (set in the host's settings) is the source of truth: the server applies it at every
+// start, so changing it there changes the login. ADMIN_USERNAME defaults to "admin" (pick something less guessable).
+const ADMIN_USER = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+const ENV_PW = process.env.ADMIN_PASSWORD || '';
+const WINDOW = 15 * 60 * 1000;      // sign-in throttle window
+const SESSION_IDLE_MS = 2 * 60 * 60 * 1000; // signed out after 2 h without activity (8 h at most)
+if (!/^[a-z0-9._-]{3,40}$/.test(ADMIN_USER)) { console.error('ADMIN_USERNAME must be 3-40 characters: letters, digits, . _ -'); process.exit(1); }
+if (!OPEN_ADMIN && ENV_PW && ENV_PW.length < 12) { console.error('ADMIN_PASSWORD must be at least 12 characters. Refusing to start with a weak admin password.'); process.exit(1); }
 
 fs.mkdirSync(DATA, { recursive: true });
 fs.mkdirSync(UPLOADS, { recursive: true });
@@ -62,6 +70,14 @@ function checkPw(pw, u) {
   const a = Buffer.from(u.hash);
   return h.length === a.length && crypto.timingSafeEqual(h, a);
 }
+const scryptAsync = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64, (e, k) => (e ? no(e) : ok(k))));
+// Async so a flood of sign-in attempts can't block the whole site while hashing.
+async function checkPwAsync(pw, u) {
+  const k = await scryptAsync(pw, u.salt);
+  const a = Buffer.from(u.hash, 'hex');
+  return k.length === a.length && crypto.timingSafeEqual(k, a);
+}
+const DUMMY_USER = { salt: crypto.randomBytes(16).toString('hex'), hash: '00'.repeat(64) }; // same work for unknown usernames
 function init() {
   if (fs.existsSync(DB_FILE)) db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
   else { db = require('./seed')(); save(); }
@@ -70,14 +86,20 @@ function init() {
   for (const k of Object.keys(base.copy)) if (typeof db.copy[k] !== 'string') { db.copy[k] = base.copy[k]; dirty = true; }
   if (dirty) save();
   if (!db.users.length) {
-    const pw = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
-    db.users.push({ username: 'admin', ...hashPw(pw), pv: 1 });
+    const pw = ENV_PW || crypto.randomBytes(12).toString('base64url');
+    db.users.push({ username: ADMIN_USER, ...hashPw(pw), pv: 1 });
     save();
-    if (!process.env.ADMIN_PASSWORD) {
-      fs.writeFileSync(CRED_FILE, `username: admin\npassword: ${pw}\n\nChange it in Admin > Settings. This file is deleted when you do.\n`);
-      console.log(`\n  First run — admin login saved to data/admin-credentials.txt\n`);
+    if (!ENV_PW) {
+      fs.writeFileSync(CRED_FILE, `username: ${ADMIN_USER}\npassword: ${pw}\n\nChange it in Admin > Settings. This file is deleted when you do.\n`, { mode: 0o600 });
+      console.log(`\n  First run — admin login saved to ${CRED_FILE}\n`);
     }
   }
+  const u0 = db.users[0];
+  if (ENV_PW) { // the server setting wins; changing it signs everyone out
+    if (u0.username !== ADMIN_USER) { u0.username = ADMIN_USER; u0.pv++; save(); }
+    if (!checkPw(ENV_PW, u0)) { Object.assign(u0, hashPw(ENV_PW)); u0.pv++; save(); try { fs.unlinkSync(CRED_FILE); } catch { /* none */ } }
+  } else if (process.env.ADMIN_USERNAME && u0.username !== ADMIN_USER) { u0.username = ADMIN_USER; u0.pv++; save(); }
+  if (PROD && !OPEN_ADMIN && !ENV_PW) console.log('  Warning: ADMIN_PASSWORD is not set; using the password stored in the data folder.');
 }
 init();
 const SECRET = (() => {
@@ -148,27 +170,80 @@ const ipOf = (req) => {
 };
 
 /* ---------------------------------------------------------------- auth */
+// Throttle: `max` attempts per window, then a block that doubles on every repeat (15 min, 30 min ... up to 24 h).
+const guards = new Map();
+const secsLeft = (g) => Math.max(0, Math.ceil((g.until - Date.now()) / 1000));
+function guardHit(key, max, windowMs) { // call at the START of an attempt (so parallel floods are counted too); returns seconds blocked, or 0
+  const t = Date.now(); let g = guards.get(key);
+  if (!g) g = { n: 0, reset: t + windowMs, strikes: 0, until: 0, seen: t };
+  g.seen = t; guards.set(key, g);
+  if (g.until > t) return secsLeft(g);
+  if (g.reset < t) { g.n = 0; g.reset = t + windowMs; }
+  if (++g.n > max) { g.strikes++; g.until = t + Math.min(15 * 60 * 1000 * 2 ** (g.strikes - 1), 24 * 3600 * 1000); g.n = 0; return secsLeft(g); }
+  return 0;
+}
+function guardBlock(key) { const t = Date.now(); const g = guards.get(key) || { n: 0, reset: t, strikes: 0, until: 0, seen: t }; g.strikes++; g.until = t + Math.min(15 * 60 * 1000 * 2 ** (g.strikes - 1), 24 * 3600 * 1000); g.seen = t; guards.set(key, g); }
+function guardClear(key) { const g = guards.get(key); if (g) { g.n = 0; g.strikes = 0; g.until = 0; } }
+setInterval(() => { const t = Date.now(); for (const [k, g] of guards) if (g.until < t && g.seen < t - 24 * 3600 * 1000) guards.delete(k); }, 10 * 60 * 1000).unref();
+const tooMany = (secs) => new HttpError(429, secs >= 7200 ? `Too many attempts. Try again in ${Math.ceil(secs / 3600)} hours.` : `Too many attempts. Try again in ${Math.max(1, Math.ceil(secs / 60))} minutes.`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Sign-in events (data/security.log) so you can see who is trying to get in.
+const SEC_LOG = path.join(DATA, 'security.log');
+let secWrites = 0;
+function secEvent(ev, ip, user) {
+  const line = JSON.stringify({ t: now(), ev, ip, ...(user ? { user: String(user).slice(0, 40) } : {}) });
+  if (ev !== 'login') console.log('  [security]', line);
+  try {
+    fs.appendFileSync(SEC_LOG, line + '\n');
+    if (++secWrites % 50 === 0 && fs.statSync(SEC_LOG).size > 512 * 1024) fs.renameSync(SEC_LOG, SEC_LOG + '.1');
+  } catch { /* logging must never break sign-in */ }
+}
+function secRecent(n) {
+  try { return fs.readFileSync(SEC_LOG, 'utf8').trim().split('\n').slice(-n).reverse().map((l) => JSON.parse(l)); } catch { return []; }
+}
+
+// Server-side sessions: signing out (or "sign out everywhere") really ends them; restarting the server ends them all.
+const SESSIONS = new Map(); // sid -> { exp, seen }
+setInterval(() => { const t = Date.now(); for (const [k, v] of SESSIONS) if (v.exp < t || v.seen < t - SESSION_IDLE_MS) SESSIONS.delete(k); }, 5 * 60 * 1000).unref();
 function sign(p) {
   const b = Buffer.from(JSON.stringify(p)).toString('base64url');
   return b + '.' + crypto.createHmac('sha256', SECRET).update(b).digest('base64url');
 }
-function verify(tok) {
+function readTok(tok) {
   if (!tok || !tok.includes('.')) return null;
   const [b, sig] = tok.split('.');
   const want = crypto.createHmac('sha256', SECRET).update(b).digest('base64url');
-  if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
-  try {
-    const p = JSON.parse(Buffer.from(b, 'base64url').toString());
-    if (!p.exp || p.exp < Date.now()) return null;
-    const u = db.users.find((x) => x.username === p.u);
-    return u && u.pv === p.pv ? u : null;
-  } catch { return null; }
+  if (!sig || sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+  try { const p = JSON.parse(Buffer.from(b, 'base64url').toString()); return p && p.exp > Date.now() ? p : null; } catch { return null; }
+}
+function verify(tok) {
+  const p = readTok(tok); if (!p) return null;
+  const sess = SESSIONS.get(p.sid); const t = Date.now();
+  if (!sess || sess.exp < t || sess.seen < t - SESSION_IDLE_MS) { SESSIONS.delete(p.sid); return null; }
+  const u = db.users.find((x) => x.username === p.u);
+  if (!u || u.pv !== p.pv) return null;
+  sess.seen = t;
+  return u;
 }
 function cookie(req, name) {
   const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(name + '='));
   return m ? m.slice(name.length + 1) : '';
 }
 const sessionCookie = (v, maxAge) => `ga_sid=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
+function startSession(res, u) {
+  const sid = crypto.randomBytes(16).toString('hex'); const exp = Date.now() + SESSION_MS;
+  SESSIONS.set(sid, { exp, seen: Date.now() });
+  if (SESSIONS.size > 50) for (const k of SESSIONS.keys()) { if (SESSIONS.size <= 50) break; SESSIONS.delete(k); } // oldest first
+  res.setHeader('Set-Cookie', sessionCookie(sign({ u: u.username, pv: u.pv, sid, exp }), SESSION_MS / 1000));
+}
+// Cross-site request check for changes: if the browser says where a request came from, it must be this site.
+function checkOrigin(req) {
+  const o = req.headers.origin; if (!o) return;
+  const ok = [req.headers.host, String(req.headers['x-forwarded-host'] || '').split(',')[0].trim(), process.env.PUBLIC_HOST].filter(Boolean);
+  let host = ''; try { host = new URL(o).host; } catch { /* invalid */ }
+  if (!ok.includes(host)) throw new HttpError(403, 'Request blocked (wrong origin)');
+}
 
 /* ---------------------------------------------------------- validation */
 const IMG_PATH = /^(img|uploads)\/[\w.\-]+\.(webp|png|jpe?g)$/i;
@@ -341,25 +416,33 @@ function imageInUse(p) {
 async function admin(req, res, pathname, method) {
   const sub = pathname.slice('/api/admin'.length);
 
+  if (method !== 'GET' && method !== 'HEAD') checkOrigin(req);
   if (sub === '/login' && method === 'POST') {
     const ip = ipOf(req);
-    if (limited('login:' + ip, 8, 15 * 60 * 1000)) throw new HttpError(429, 'Too many attempts. Try again in 15 minutes.');
-    const b = await readJson(req, 5000);
-    if (b.website) { for (let i = 0; i < 8; i++) limited('login:' + ip, 8, 15 * 60 * 1000); throw new HttpError(401, 'Wrong username or password'); } // hidden trap field: only bots fill it
-    const u = db.users.find((x) => x.username === String(b.username || '').trim().toLowerCase());
-    const ok = checkPw(String(b.password || ''), u || { salt: 'x', hash: '0'.repeat(128) }) && u;
-    if (!ok) throw new HttpError(401, 'Wrong username or password');
-    res.setHeader('Set-Cookie', sessionCookie(sign({ u: u.username, pv: u.pv, exp: Date.now() + SESSION_MS }), SESSION_MS / 1000));
+    const wait = guardHit('ip:' + ip, 8, WINDOW); // counted before any hashing; cleared on success
+    if (wait) { secEvent('blocked', ip); throw tooMany(wait); }
+    const b = await readJson(req, 2000);
+    if (b.website) { guardBlock('ip:' + ip); secEvent('bot', ip); await sleep(500); throw new HttpError(401, 'Wrong username or password'); } // hidden trap field: only bots fill it
+    const name = String(b.username || '').trim().toLowerCase().slice(0, 60);
+    const pw = String(b.password || '').slice(0, 256);
+    const u = db.users.find((x) => x.username === name);
+    if (u) { const w = guardHit('acct:' + u.username, 10, WINDOW); if (w) { secEvent('locked', ip, name); throw tooMany(w); } }
+    const ok = (await checkPwAsync(pw, u || DUMMY_USER)) && u;
+    if (!ok) { secEvent('failed', ip, name); await sleep(300 + Math.random() * 300); throw new HttpError(401, 'Wrong username or password'); }
+    guardClear('ip:' + ip); guardClear('acct:' + u.username);
+    startSession(res, u);
+    secEvent('login', ip, u.username);
     logAct(u.username, 'Signed in'); save();
     return json(res, 200, { user: u.username });
   }
   if (sub === '/logout' && method === 'POST') {
+    const p = readTok(cookie(req, 'ga_sid')); if (p) SESSIONS.delete(p.sid);
     res.setHeader('Set-Cookie', sessionCookie('', 0));
     return json(res, 200, { ok: true });
   }
 
   const user = verify(cookie(req, 'ga_sid')) || (OPEN_ADMIN ? db.users[0] : null);
-  if (sub === '/me' && method === 'GET') return json(res, 200, { user: user ? user.username : null, open: OPEN_ADMIN });
+  if (sub === '/me' && method === 'GET') return json(res, 200, { user: user ? user.username : null, open: OPEN_ADMIN, pwManaged: !!ENV_PW });
   if (!user) throw new HttpError(401, 'Not signed in');
   if (method !== 'GET' && req.headers['x-ga'] !== '1') throw new HttpError(403, 'Missing header');
   const who = user.username;
@@ -540,16 +623,24 @@ async function admin(req, res, pathname, method) {
     }
   }
   if (sub === '/password' && method === 'POST') {
-    const b = await readJson(req, 5000);
-    if (!checkPw(String(b.current || ''), user)) throw bad('Current password is wrong');
-    const next = String(b.next || '');
-    if (next.length < 10) throw bad('New password must be at least 10 characters');
-    Object.assign(user, hashPw(next)); user.pv++;
-    logAct(who, 'Changed password'); save();
+    if (ENV_PW) throw bad('The password is set on the server (ADMIN_PASSWORD). Change it in your hosting settings.');
+    const wait = guardHit('pwchg:' + who, 5, WINDOW); if (wait) throw tooMany(wait);
+    const b = await readJson(req, 2000);
+    if (!(await checkPwAsync(String(b.current || '').slice(0, 256), user))) { secEvent('pw-failed', ipOf(req), who); await sleep(400); throw bad('Current password is wrong'); }
+    const next = String(b.next || '').slice(0, 256);
+    if (next.length < 12) throw bad('New password must be at least 12 characters');
+    Object.assign(user, hashPw(next)); user.pv++; guardClear('pwchg:' + who);
+    logAct(who, 'Changed password'); save(); secEvent('pw-changed', ipOf(req), who);
     try { fs.unlinkSync(CRED_FILE); } catch { /* already gone */ }
-    res.setHeader('Set-Cookie', sessionCookie(sign({ u: user.username, pv: user.pv, exp: Date.now() + SESSION_MS }), SESSION_MS / 1000));
+    startSession(res, user); // every other session is now signed out
     return json(res, 200, { ok: true });
   }
+  if (sub === '/logout-all' && method === 'POST') {
+    user.pv++; logAct(who, 'Signed out of all devices'); save(); secEvent('logout-all', ipOf(req), who);
+    startSession(res, user);
+    return json(res, 200, { ok: true });
+  }
+  if (sub === '/security' && method === 'GET') return json(res, 200, secRecent(30));
 
   /* media */
   if (sub === '/media' && method === 'GET') return json(res, 200, listMedia());
@@ -631,6 +722,9 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname, method = req.method;
+    if (COOKIE_SECURE) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (p === '/admin' || p.startsWith('/admin/') || p.startsWith('/api/admin/')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Referrer-Policy', 'no-referrer'); }
     if (p === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
     if (p === '/content.js') {
       return send(res, 200, RUNTIME + JSON.stringify(publicContent()) + ');', { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });

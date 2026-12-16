@@ -141,7 +141,7 @@
   }
 
   /* ------------------------------------------------------------ state */
-  const state = { user: null, open: false, route: location.hash.slice(1) || '/', summary: null, menu: false };
+  const state = { user: null, open: false, pwManaged: false, route: location.hash.slice(1) || '/', summary: null, menu: false };
   const NAV = [
     ['/', 'Dashboard', 'home'], ['/pages', 'Pages', 'file'], ['/products', 'Products', 'box'], ['/projects', 'Projects', 'pin'], ['/testimonials', 'Testimonials', 'quote'],
     ['/media', 'Media', 'image'], ['/enquiries', 'Enquiries', 'mail'], ['/visitors', 'Visitors', 'chart'], ['/theme', 'Theme & UI', 'palette'], ['/settings', 'Settings', 'cog']
@@ -439,10 +439,18 @@
 
   /* --------------------------------------------------------- settings */
   async function settings() {
-    const s = await api('/settings'); const summary = await api('/summary'); const stats = await api('/stats');
+    const s = await api('/settings'); const summary = await api('/summary'); const stats = await api('/stats'); const sec = await api('/security').catch(() => []);
     const f = { email: text(s.email, { type: 'email', max: 120, req: true }), phone: text(s.phone, { max: 30 }), instagram: text(s.instagram, { max: 60 }), corporate: area(s.corporate, { max: 300, rows: 3 }), display: area(s.display, { max: 300, rows: 3 }) };
     const cur = text('', { type: 'password', ac: 'current-password' }), nxt = text('', { type: 'password', ac: 'new-password' });
     const rows = stats.map((x) => { const r = { s: x, label: text(x.label, { max: 40 }), value: text(x.value, { type: 'number' }), suffix: h('select', { class: 'in' }, h('option', { value: '', selected: !x.suffix }, 'None'), h('option', { value: '+', selected: x.suffix === '+' }, '+')) }; r.value.min = 0; r.value.step = 1; return r; });
+    const SEC_LABEL = { login: 'Signed in', failed: 'Wrong password', blocked: 'Blocked (too many attempts)', locked: 'Account locked (too many attempts)', bot: 'Bot caught by trap field', 'pw-changed': 'Password changed', 'pw-failed': 'Wrong current password', 'logout-all': 'Signed out of all devices' };
+    const outAll = h('button', { class: 'btn', type: 'button', onclick: guard(async () => { if (!confirm('Sign out of every device, including this one?')) return; await api('/logout-all', { method: 'POST' }); toast('Signed out everywhere else'); }) }, 'Sign out other devices');
+    const loginCard = state.open
+      ? h('div', { class: 'card' }, h('h2', {}, 'Login'), h('p', { class: 'sub' }, 'The admin is open: anyone who visits /admin can edit the site and read enquiries. In production the login is on by default (NODE_ENV=production).'))
+      : state.pwManaged
+        ? h('div', { class: 'card' }, h('h2', {}, 'Password'), h('p', { class: 'sub' }, 'The admin password is set in your hosting settings (ADMIN_PASSWORD). Change it there and restart the app; everyone is signed out when it changes.'), outAll)
+        : h('div', { class: 'card' }, h('h2', {}, 'Change password'), field('Current password', cur), field('New password', nxt, 'At least 12 characters. Changing it signs out other devices.'),
+          h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, h('button', { class: 'btn pri', type: 'button', onclick: guard(async () => { await api('/password', { method: 'POST', body: { current: cur.value, next: nxt.value } }); cur.value = nxt.value = ''; toast('Password changed'); }) }, 'Update password'), outAll));
     return h('div', {}, pageHead('Configuration', ['Settings'], 'Contact details, headline numbers, your password and a log of recent changes.'),
       h('div', { class: 'grid g2', style: 'align-items:start' },
         h('div', {},
@@ -454,8 +462,9 @@
             rows.map((r) => h('div', { class: 'stats-row' }, r.label, r.value, r.suffix)),
             h('button', { class: 'btn pri', type: 'button', onclick: guard(async () => { await api('/stats', { method: 'PUT', body: { items: rows.map((r) => ({ key: r.s.key, label: r.label.value, value: r.value.value, suffix: r.suffix.value })) } }); toast('Numbers saved'); }) }, 'Save numbers'))),
         h('div', {},
-          state.open ? h('div', { class: 'card' }, h('h2', {}, 'Login'), h('p', { class: 'sub' }, 'The admin is open while the site is in staging: anyone who visits /admin can edit it. Start the server with ADMIN_REQUIRE_LOGIN=1 to turn the login back on.')) : h('div', { class: 'card' }, h('h2', {}, 'Change password'), field('Current password', cur), field('New password', nxt, 'At least 10 characters.'),
-            h('button', { class: 'btn', type: 'button', onclick: guard(async () => { await api('/password', { method: 'POST', body: { current: cur.value, next: nxt.value } }); cur.value = nxt.value = ''; toast('Password changed'); }) }, 'Update password')),
+          loginCard,
+          h('div', { class: 'card' }, h('h2', {}, 'Sign-in security'), h('p', { class: 'sub' }, 'Recent sign-in activity. Too many wrong attempts block an address for 15 minutes or more.'),
+            sec.length ? h('ul', { class: 'act' }, sec.map((e) => h('li', {}, h('span', {}, SEC_LABEL[e.ev] || e.ev, e.user ? ' · ' + e.user : '', ' · ', h('code', {}, e.ip || '—')), h('time', {}, ago(e.t))))) : h('div', { class: 'empty' }, 'No sign-in activity yet.')),
           h('div', { class: 'card' }, h('h2', {}, 'Activity log'), summary.activity.length ? h('ul', { class: 'act' }, summary.activity.map((a) => h('li', {}, h('span', {}, a.a), h('time', {}, ago(a.t))))) : h('div', { class: 'empty' }, 'No activity yet.')))));
   }
 
@@ -481,7 +490,7 @@
   }
   addEventListener('hashchange', () => { state.route = location.hash.replace(/^#/, '') || '/'; state.summary = null; render(); });
   (async () => {
-    try { const me = await api('/me'); state.user = me.user || null; state.open = !!me.open; } catch { state.user = null; }
+    try { const me = await api('/me'); state.user = me.user || null; state.open = !!me.open; state.pwManaged = !!me.pwManaged; } catch { state.user = null; }
     render();
   })();
 })();
