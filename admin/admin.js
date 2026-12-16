@@ -29,6 +29,7 @@
     up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', x: 'M6 6l12 12M18 6L6 18',
     plus: 'M12 5v14M5 12h14', ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2', palette: 'M12 3a9 9 0 100 18c1.3 0 2-.8 2-1.7 0-1.4-1.2-1.6-1.2-2.8 0-.9.7-1.5 1.6-1.5H17a4 4 0 004-4c0-4.4-4-8-9-8zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01',
     users: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.5-3.6 3.2-5.5 6.5-5.5s6 1.9 6.5 5.5M16 4.3a3.5 3.5 0 010 6.4M18 14.8c1.9.6 3.2 2.3 3.5 5.2', out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+    eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', eyeoff: 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0112 6c6.4 0 10 6 10 6a17 17 0 01-3.2 3.9M6.5 7.6A16.6 16.6 0 002 12s3.6 6 10 6c1.5 0 2.8-.3 4-.8M9.9 9.9a3 3 0 004.2 4.2',
     search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4', dl: 'M12 4v11M7 11l5 5 5-5M5 20h14', back: 'M15 6l-6 6 6 6'
   };
   const icon = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICON[n]); s.append(p); return s; };
@@ -100,6 +101,18 @@
   /* ------------------------------------------------------ form pieces */
   const field = (label, input, hint) => h('div', { class: 'field' }, h('label', {}, label), input, hint && h('span', { class: 'hint' }, hint));
   const text = (v, o = {}) => h('input', { class: 'in', type: o.type || 'text', value: v ?? '', maxLength: o.max, required: o.req, placeholder: o.ph, autocomplete: o.ac || 'off' });
+  // Password input with a show/hide eye button on the right.
+  const pwBox = (input) => {
+    const btn = h('button', { class: 'eye', type: 'button', 'aria-label': 'Show password', title: 'Show password', 'aria-pressed': 'false' }, icon('eye'));
+    btn.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.replaceChildren(icon(show ? 'eyeoff' : 'eye'));
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); btn.title = btn.getAttribute('aria-label'); btn.setAttribute('aria-pressed', String(show));
+      input.focus();
+    });
+    return h('div', { class: 'pw' }, input, btn);
+  };
   const area = (v, o = {}) => h('textarea', { class: 'in', value: v ?? '', maxLength: o.max, rows: o.rows || 4, placeholder: o.ph });
   const sw = (label, checked) => { const i = h('input', { type: 'checkbox', checked: !!checked }); return Object.assign(h('label', { class: 'sw' }, i, h('i'), h('span', {}, label)), { input: i }); };
   const searchBox = (ph, onInput) => {
@@ -153,7 +166,7 @@
   /* ------------------------------------------------------------ login */
   function loginView() {
     const err = h('div', { class: 'err', role: 'alert' });
-    const u = text('admin', { ac: 'username', req: true }); const p = text('', { type: 'password', ac: 'current-password', req: true });
+    const u = text('', { ac: 'username', req: true, ph: 'Username' }); const p = text('', { type: 'password', ac: 'current-password', req: true });
     const trap = h('input', { class: 'in', name: 'website', tabIndex: -1, autocomplete: 'off', 'aria-hidden': 'true' });
     const btn = h('button', { class: 'btn pri', type: 'submit' }, 'Sign in');
     const form = h('form', { onsubmit: async (e) => {
@@ -161,7 +174,7 @@
       try { const r = await api('/login', { method: 'POST', body: { username: u.value, password: p.value, website: trap.value } }); state.user = r.user; render(); }
       catch (x) { err.textContent = x.message; btn.disabled = false; p.select(); }
     } }, h('div', { class: 'kick' }, 'Greenapple · Admin'), h('h1', {}, 'Welcome back.'),
-      field('Username', u), field('Password', p), h('div', { class: 'hp' }, trap), err, btn);
+      field('Username', u), field('Password', pwBox(p)), h('div', { class: 'hp' }, trap), err, btn);
     return h('div', { class: 'login' },
       h('div', { class: 'art' }, h('img', { class: 'bg', src: '/img/nexclad.webp', alt: '' }), h('div', { class: 'tint' }),
         h('img', { class: 'lg', src: '/img/logo-light.png', alt: 'Greenapple Limited' }),
@@ -178,7 +191,7 @@
         icon(i), l, r === '/enquiries' && badge ? h('span', { class: 'bd' }, badge) : null))),
       h('div', { class: 'side__foot' },
         h('a', { class: 'side__site', href: '/', target: '_blank', rel: 'noopener' }, icon('ext'), 'View website'),
-        h('div', { class: 'side__user' }, h('span', { class: 'side__avatar' }, (state.user || 'a')[0].toUpperCase()), h('span', { class: 'side__who' }, h('b', {}, 'Greenapple Admin'), h('small', {}, state.open ? 'staging · no login' : 'local · this computer')),
+        h('div', { class: 'side__user' }, h('span', { class: 'side__avatar' }, (state.user || 'a')[0].toUpperCase()), h('span', { class: 'side__who' }, h('b', {}, 'Greenapple Admin'), h('small', {}, state.open ? 'staging · no login' : 'Signed in as ' + (state.user || ''))),
           state.open ? null : h('button', { class: 'side__out', type: 'button', title: 'Sign out', 'aria-label': 'Sign out', onclick: guard(async () => { await api('/logout', { method: 'POST' }); state.user = null; render(); }) }, icon('out')))));
     const top = h('div', { class: 'topbar' }, h('img', { src: '/img/logo-light.png', alt: 'Greenapple' }), h('button', { type: 'button', 'aria-expanded': String(state.menu), onclick: () => { state.menu = !state.menu; side.classList.toggle('open', state.menu); } }, 'Menu'));
     return h('div', { class: 'app' }, top, side, h('main', { class: 'main', id: 'main' }, main));
@@ -449,7 +462,7 @@
       ? h('div', { class: 'card' }, h('h2', {}, 'Login'), h('p', { class: 'sub' }, 'The admin is open: anyone who visits /admin can edit the site and read enquiries. In production the login is on by default (NODE_ENV=production).'))
       : state.pwManaged
         ? h('div', { class: 'card' }, h('h2', {}, 'Password'), h('p', { class: 'sub' }, 'The admin password is set in your hosting settings (ADMIN_PASSWORD). Change it there and restart the app; everyone is signed out when it changes.'), outAll)
-        : h('div', { class: 'card' }, h('h2', {}, 'Change password'), field('Current password', cur), field('New password', nxt, 'At least 12 characters. Changing it signs out other devices.'),
+        : h('div', { class: 'card' }, h('h2', {}, 'Change password'), field('Current password', pwBox(cur)), field('New password', pwBox(nxt), 'At least 12 characters. Changing it signs out other devices.'),
           h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, h('button', { class: 'btn pri', type: 'button', onclick: guard(async () => { await api('/password', { method: 'POST', body: { current: cur.value, next: nxt.value } }); cur.value = nxt.value = ''; toast('Password changed'); }) }, 'Update password'), outAll));
     return h('div', {}, pageHead('Configuration', ['Settings'], 'Contact details, headline numbers, your password and a log of recent changes.'),
       h('div', { class: 'grid g2', style: 'align-items:start' },

@@ -80,3 +80,6 @@
 - server.js: env-managed admin user/password, escalating per-IP throttle + per-account lock, failure delay, async scrypt, server-side sessions with idle timeout, logout/logout-all, Origin check, security log + `/security`, noindex/HSTS/Permissions-Policy headers.
 - admin.js Settings: env-managed password note, "Sign out other devices", Sign-in security list. DEPLOY.md documents all of it.
 - Tested on production-style instances: weak/invalid env values refused; per-IP block (8 then 429, other IP unaffected); account lock across 11 IPs; honeypot block; wrong Origin 403; logout and logout-all invalidate sessions; forged cookie 401; env password rotation invalidates old password and sessions; headers present; local mode unchanged. UI checked in browser.
+
+## 2026-12-16 — Login UI polish
+- Show/hide eye button on all password fields (login, change password). Sidebar now says "Signed in as <user>" instead of "local · this computer" (staging label kept for open mode). Login username box no longer pre-filled with "admin".

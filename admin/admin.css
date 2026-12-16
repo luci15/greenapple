@@ -264,6 +264,12 @@ button.tag{cursor:pointer}
 .login form h1{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(40px,2vw + 24px,60px);letter-spacing:-.015em;margin:8px 0 26px;line-height:1.02}
 .login .err{color:var(--red);font-size:13.5px;min-height:20px;margin-bottom:10px}
 .login .btn{width:100%;padding:14px}
+.pw{position:relative}
+.pw .in{padding-right:48px}
+.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--mute);transition:background .25s,color .25s}
+.pw .eye:hover{background:var(--lime-s);color:var(--ink)}
+.pw .eye:focus-visible{outline:2px solid var(--forest);outline-offset:1px}
+.pw .eye svg{width:17px;height:17px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 
 @media(max-width:1180px){.g3,.g4{grid-template-columns:repeat(2,1fr)}.g2,.g2e{grid-template-columns:1fr}}
