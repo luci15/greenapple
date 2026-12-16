@@ -83,3 +83,15 @@
 
 ## 2026-12-16 — Login UI polish
 - Show/hide eye button on all password fields (login, change password). Sidebar now says "Signed in as <user>" instead of "local · this computer" (staging label kept for open mode). Login username box no longer pre-filled with "admin".
+## 2026-12-14 — Projects + Contact pages
+- New: `projects.html/.css`, `contact.html/.css`, shared `inner.js` (Lenis, progress bar, hero motion, count-ups, reveals, project filter, enquiry form). Both reuse `about.css` (hero/deco/stats/btn/frosted nav).
+- Projects: 15 projects from PDF p.14 (no project photos in the PDF, so list is typographic), location filter chips (All / Mumbai / Goa / Elsewhere), hover dim + underline draw, CTA panel → contact.
+- Contact: email/phone/Instagram/two addresses (Open in Maps links) + enquiry form. Form is static-site only: validates, then opens the user's email app via `mailto:info@greenapple.ltd` (no backend).
+- Nav on index/about/projects/contact now links to `projects.html` and `contact.html`; Products still → `index.html#products` until the Products page exists.
+- Inner-page nav is now a frosted bar at all widths (logo no longer collides with content).
+- Verified 1440px + 375px: no console errors, no overflow, filter + form validation work.
+
+## 2026-12-16 — Projects page redesign (photo-led)
+- Replaced text list with an asymmetric 12-col photo-card grid (floating caption card, hover zoom + lime arrow, clip-wipe reveal + image parallax). Filter retained; filtered view flattens to 3 equal columns. Phone: 2-col grid with full-width every third card.
+- Images are ILLUSTRATIVE existing product/site photos (not the actual projects — PDF has none). To swap, change `img/<name>.webp` in each `.pj-card` in projects.html.
+- Verified 1440px + 375px: no console errors, no overflow.

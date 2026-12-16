@@ -71,3 +71,6 @@
 - Throttle: per-IP 8/15min then block doubling to 24h; per-account 10/15min lock; counted at attempt start; success clears. Failed attempts delayed ~0.3-0.6s; async scrypt; dummy hash for unknown users; honeypot -> IP block.
 - Sessions are server-side (in-memory; 8h max, 2h idle; restart = sign out all); logout-all bumps `pv`. Origin check on all non-GET admin calls (`PUBLIC_HOST` escape hatch). `data/security.log` + Settings > Sign-in security. noindex, HSTS (COOKIE_SECURE), Permissions-Policy.
 - Known trade-off: account lock lets an attacker keep the owner out of sign-in in 15 min windows. Limits reset on restart; Cloudflare rate limiting suggested for more.
+- projects.html / contact.html added 2026-12-14 (shared inner.js). Contact form = mailto only; needs a backend/form service if real submissions are wanted. "Krishna Raj" (Ranbir Kapoor residence) is in the PDF; shown under All only, no city given. Filter groupings (Mumbai/Goa/Elsewhere) are my mapping of PDF locations.
+- Next: Products page (user will send details).
+- projects.html cards use illustrative product photos, not real project photos (mapping in projects.html). Replace when client supplies project photos.
