@@ -95,3 +95,25 @@
 - Replaced text list with an asymmetric 12-col photo-card grid (floating caption card, hover zoom + lime arrow, clip-wipe reveal + image parallax). Filter retained; filtered view flattens to 3 equal columns. Phone: 2-col grid with full-width every third card.
 - Images are ILLUSTRATIVE existing product/site photos (not the actual projects — PDF has none). To swap, change `img/<name>.webp` in each `.pj-card` in projects.html.
 - Verified 1440px + 375px: no console errors, no overflow.
+
+## 2026-12-16 — Contact form → enquiry backend
+- `contact.html` form now POSTs JSON to `/api/enquiries` (server.js): maps interest→`product`, adds honeypot `website`, validates name/email/message client-side; server errors (e.g. 429 rate limit) shown inline.
+- On static hosting (404/405 or network failure) it falls back to opening the email app (`mailto:`).
+- Tested against `node server.js`: invalid submit blocked, valid submit returned 201 and appeared in admin enquiries; test record deleted afterwards. Note: admin writes need header `x-ga: 1`.
+
+## Products page (2026-12-16)
+- Added `products.html`, `products.css`, `products.js`, `products-data.js` (generated data), `img/products/**` (webp, ~13MB, lazy-loaded).
+- Sections: overview of all 18 categories; full ranges for Vita (121 designs, Edition 01/02 filter, search, spec-card lightbox), Vito (22 GAL designs, drag rail), UV Boards (4 + installation SOP), Flexi Clay (34 designs, Texture Vol. 01/02).
+- Specs taken from supplied catalogue PDFs. Nav "Products" now links to `products.html` on all pages.
+- Categories with no supplied photos (empty zip folders): Vero, Stone Boards, Colorant, Aero, Armor, Tessora, Nex Clad, Thin Clad, Nardo, Eco Stone; they use existing `img/*.webp` and link to Contact.
+- Flexi Clay Bricks / Travertine / Slate & Granite collections not shown (PDFs only, no images extracted).
+- Verified at 1440px and 375px; no console errors, no horizontal overflow.
+
+## Products page rework (2026-12-16)
+- User rejected first Products page. Root causes fixed: `.ov` class clashed with styles.css hero overlay (overview collapsed/hidden); `.lead` clashed with about.css grid (lead text squeezed). Renamed to `.pov` / `.ps-lead`.
+- Vita/Clay grids: uniform square swatches (source tiles mix 2:1 landscape and 1:2 portrait; full tile still in lightbox).
+- Tag walls replaced by `.facts` rows; sub-nav given solid blurred bar; overview cards image-first (4:5) with range badge.
+
+- Products: added fixed floating "Request the catalogue" button (.fab, links to contact.html; hidden while lightbox is open; full-width on mobile).
+
+- Products: range intros upgraded: 3-image mosaic beside title/lead, spec panel card, numbered feature cards (Vita), scrolling applications marquee (Vita/Vito).

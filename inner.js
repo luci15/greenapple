@@ -16,7 +16,7 @@
   document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const id = a.getAttribute('href'); const el = id === '#top' ? document.body : document.querySelector(id);
     if (!el) return; e.preventDefault();
-    const y = id === '#top' ? 0 : el.getBoundingClientRect().top + scrollY - 10;
+    const y = id === '#top' ? 0 : el.getBoundingClientRect().top + scrollY - (document.getElementById('subnav') ? 120 : 10);
     lenis ? lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: 'smooth' });
   }));
 
@@ -47,21 +47,38 @@
     }));
   }
 
-  /* ---------- contact: enquiry form (opens email app) ---------- */
+  /* ---------- contact: enquiry form → /api/enquiries (server.js); mailto fallback on static hosting ---------- */
   const form = document.getElementById('enq');
   if (form) {
-    const note = document.getElementById('fNote');
-    form.addEventListener('submit', e => {
+    const note = document.getElementById('fNote'), btn = form.querySelector('button[type=submit]');
+    const say = (t, c = '') => { note.className = 'f-note ' + c; note.textContent = t; };
+    form.addEventListener('submit', async e => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form));
       let ok = true;
       [['name', v => v.trim()], ['email', v => /^\S+@\S+\.\S+$/.test(v.trim())], ['message', v => v.trim()]].forEach(([k, test]) => {
         const f = form.elements[k].closest('.f'), good = !!test(d[k] || ''); f.classList.toggle('bad', !good); if (!good) ok = false;
       });
-      if (!ok) { note.textContent = 'Please complete the highlighted fields.'; return; }
-      const body = `Name: ${d.name}\nEmail: ${d.email}\nPhone: ${d.phone || '-'}\nCompany / practice: ${d.company || '-'}\nInterested in: ${d.interest}\n\n${d.message}`;
-      note.textContent = 'Opening your email app… if nothing opens, write to info@greenapple.ltd.';
-      location.href = 'mailto:info@greenapple.ltd?subject=' + encodeURIComponent('Website enquiry — ' + d.interest) + '&body=' + encodeURIComponent(body);
+      if (!ok) return say('Please complete the highlighted fields.', 'bad');
+      const label = btn.firstChild.textContent;
+      btn.disabled = true; btn.firstChild.textContent = 'Sending… '; say('');
+      const mailto = () => {
+        const body = `Name: ${d.name}\nEmail: ${d.email}\nPhone: ${d.phone || '-'}\nCompany / practice: ${d.company || '-'}\nInterested in: ${d.interest}\n\n${d.message}`;
+        say('Opening your email app… if nothing opens, write to info@greenapple.ltd.');
+        location.href = 'mailto:info@greenapple.ltd?subject=' + encodeURIComponent('Website enquiry — ' + d.interest) + '&body=' + encodeURIComponent(body);
+      };
+      try {
+        const r = await fetch('/api/enquiries', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: d.name, email: d.email, phone: d.phone, company: d.company, product: d.interest, message: d.message, website: d.website })
+        });
+        if (r.status === 404 || r.status === 405) return mailto(); // no backend (static hosting)
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'Could not send. Please email info@greenapple.ltd instead.');
+        form.reset(); say('Thank you — we’ll get back to you shortly.', 'ok');
+      } catch (err) {
+        if (err.message === 'Failed to fetch') mailto(); else say(err.message, 'bad');
+      } finally { btn.disabled = false; btn.firstChild.textContent = label; }
     });
     form.addEventListener('input', e => e.target.closest('.f')?.classList.remove('bad'));
   }

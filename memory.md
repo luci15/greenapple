@@ -74,3 +74,11 @@
 - projects.html / contact.html added 2026-12-14 (shared inner.js). Contact form = mailto only; needs a backend/form service if real submissions are wanted. "Krishna Raj" (Ranbir Kapoor residence) is in the PDF; shown under All only, no city given. Filter groupings (Mumbai/Goa/Elsewhere) are my mapping of PDF locations.
 - Next: Products page (user will send details).
 - projects.html cards use illustrative product photos, not real project photos (mapping in projects.html). Replace when client supplies project photos.
+- Contact page form posts to /api/enquiries (backend by other commits); falls back to mailto on static hosting. Local run for testing: node server.js (launch.json config "greenapple-node" in parent .claude/).
+
+## Products page
+- Data lives in `products-data.js` (window.GA_PRODUCTS: vita, vito, uv, clay); rendered by `products.js`. Source zips are not in repo; processed images are in `img/products/`.
+- Ranges missing photos: see BUILD_LOG "Products page". Add new product → extend data + section in `products.html`.
+
+## Products page gotchas
+- Inner pages load styles.css + about.css: avoid generic class names (`.ov`, `.lead`, `.chip`) when adding page CSS; namespace with page prefix (`.pov`, `.ps-lead`).
