@@ -35,8 +35,16 @@
   .pj-stats{grid-template-columns:1fr 1fr 1fr;gap:12px}.pj-stats b{font-size:26px}.pj-stats span{font-size:11px}
   .chip{padding:8px 16px}
 }
-@media(max-width:900px){.pj-grid{grid-template-columns:1fr 1fr}.pj-card,.pj-card.s7,.pj-card.s5,.pj-card.s6,.pj-grid.flat .pj-card{grid-column:span 1;height:clamp(240px,48vw,360px)}.pj-card:nth-child(3n+1){grid-column:1/-1}}
-@media(max-width:560px){.pj-grid{gap:10px}.pj-card,.pj-card.s7,.pj-card.s5,.pj-card.s6,.pj-grid.flat .pj-card{height:240px}.pj-card .meta{padding:10px 14px;min-width:0}.pj-card .meta b{font-size:18px}.pj-card .ar{display:none}}
 @media(hover:none){.pj-card .ar{display:none}}
 .projects-page .ab-hero{min-height:84svh}
 @media(max-width:640px){.projects-page .ab-hero{min-height:0}}
+
+/* masonry gallery */
+.pj-grid,.pj-grid.flat{display:block;column-count:3;column-gap:clamp(10px,1.6vw,24px)}
+.pj-card,.pj-card.s4,.pj-card.s5,.pj-card.s6,.pj-card.s7,.pj-grid.flat .pj-card{display:block;height:auto;grid-column:auto;break-inside:avoid;margin-bottom:clamp(10px,1.6vw,24px);aspect-ratio:4/5}
+.pj-card:nth-child(5n+2){aspect-ratio:1/1}
+.pj-card:nth-child(5n+3){aspect-ratio:3/4}
+.pj-card:nth-child(5n+4){aspect-ratio:4/3}
+.pj-card:nth-child(5n){aspect-ratio:4/5.6}
+@media(max-width:900px){.pj-grid,.pj-grid.flat{column-count:2}}
+@media(max-width:560px){.pj-grid,.pj-grid.flat{column-gap:10px}.pj-card,.pj-card.s4,.pj-card.s5,.pj-card.s6,.pj-card.s7{margin-bottom:10px}.pj-card .meta{padding:10px 14px;min-width:0;left:8px;right:8px;bottom:8px}.pj-card .meta b{font-size:17px}.pj-card .ar{display:none}}

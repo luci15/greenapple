@@ -117,3 +117,6 @@
 - Products: added fixed floating "Request the catalogue" button (.fab, links to contact.html; hidden while lightbox is open; full-width on mobile).
 
 - Products: range intros upgraded: 3-image mosaic beside title/lead, spec panel card, numbered feature cards (Vita), scrolling applications marquee (Vita/Vito).
+
+## Projects masonry (2026-12-16)
+- projects.css: grid replaced with CSS-columns masonry (3 cols, 2 on <=900px) with cycling aspect ratios; filter still works. Fixed Krishna Raj data-loc (other -> mumbai).
