@@ -122,3 +122,8 @@
 - projects.css: grid replaced with CSS-columns masonry (3 cols, 2 on <=900px) with cycling aspect ratios; filter still works. Fixed Krishna Raj data-loc (other -> mumbai).
 
 - Products overview compacted: 4 cols (3 tablet, 2 mobile), square cards; section height ~3900px -> ~2030px at 1440.
+
+## Motion layer (2026-12-16)
+- motion.js (Products + Projects): 3D hover tilt, magnetic buttons, per-letter title reveals, mosaic/panel parallax, clip reveals on overview cards, scroll-velocity outline marquee band (.band). Disabled under prefers-reduced-motion; tilt/magnetic only on fine pointers.
+
+- Home/About contact section: two-column layout (details left, enquiry form right) via enquiry.css; removed empty right side. Mobile (<=900px) unchanged, stacked.

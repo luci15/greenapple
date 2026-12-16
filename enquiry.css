@@ -18,3 +18,13 @@
 .eq-s.ok{color:var(--forest,#185743)}
 .eq-s.bad{color:#B3402F}
 @media(max-width:560px){.eq-g{grid-template-columns:1fr}}
+
+/* two-column contact: details left, form right (no empty side) */
+@media(min-width:901px){
+  .cta:has(#enquiry){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(30px,5vw,90px);align-content:start;align-items:start}
+  .cta:has(#enquiry)>.eyebrow,.cta:has(#enquiry)>h2,.cta:has(#enquiry)>.mail,.cta:has(#enquiry)>.cols3{grid-column:1}
+  .cta:has(#enquiry)>.mail{justify-self:start}
+  .cta:has(#enquiry)>.cols3{grid-template-columns:1fr;gap:20px}
+  .cta:has(#enquiry)>#enquiry{grid-column:2;grid-row:1/6;margin-top:0}
+  .cta:has(#enquiry) .eq{max-width:none}
+}

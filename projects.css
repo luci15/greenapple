@@ -48,3 +48,9 @@
 .pj-card:nth-child(5n){aspect-ratio:4/5.6}
 @media(max-width:900px){.pj-grid,.pj-grid.flat{column-count:2}}
 @media(max-width:560px){.pj-grid,.pj-grid.flat{column-gap:10px}.pj-card,.pj-card.s4,.pj-card.s5,.pj-card.s6,.pj-card.s7{margin-bottom:10px}.pj-card .meta{padding:10px 14px;min-width:0;left:8px;right:8px;bottom:8px}.pj-card .meta b{font-size:17px}.pj-card .ar{display:none}}
+
+/* motion layer */
+.band{overflow:hidden;white-space:nowrap;padding:clamp(18px,3vw,40px) 0;margin-bottom:clamp(8px,2vw,24px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band .bt{display:inline-flex;will-change:transform}
+.band span{font-size:clamp(40px,7vw,120px);font-weight:200;letter-spacing:-.04em;line-height:1;color:transparent;-webkit-text-stroke:1px var(--forest);padding-right:.3em}
+.band:hover span{color:var(--forest);transition:color .6s}

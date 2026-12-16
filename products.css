@@ -204,3 +204,11 @@ body:has(.lb:not([hidden])) .fab{display:none}
 .cat .tx{padding-top:10px}
 @media(max-width:1000px){.cat-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:640px){.cat-grid{grid-template-columns:1fr 1fr}.cat .im{aspect-ratio:1/1}}
+
+/* motion layer */
+.band{overflow:hidden;white-space:nowrap;padding:clamp(18px,3vw,40px) 0;margin-bottom:clamp(8px,2vw,24px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band .bt{display:inline-flex;will-change:transform}
+.band span{font-size:clamp(40px,7vw,120px);font-weight:200;letter-spacing:-.04em;line-height:1;color:transparent;-webkit-text-stroke:1px var(--forest);padding-right:.3em}
+.band:hover span{color:var(--forest);transition:color .6s}
+.sw .im,.cl .im,.cat .im,.mosaic span,.uv-grid .im,.rail .im,.pj-card{transform-style:preserve-3d;will-change:transform}
+@media(prefers-reduced-motion:reduce){.band .bt{transform:none!important}}
