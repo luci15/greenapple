@@ -154,6 +154,7 @@
   };
 
   const C = window.GA_CONTENT; // injected by /content.js when served by server.js; absent on a plain static host
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); // admin-written text is escaped before it goes into HTML
 
   /* ---------- counters ---------- */
   document.querySelectorAll('[data-count]').forEach(el => {
@@ -196,7 +197,7 @@
   const pad = n => String(n).padStart(2, '0');
   P.forEach((p, i) => {
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button"><span class="no">${pad(i + 1)}</span><span class="nm">${p[0]}</span><span class="cat">${p[1]}</span></button>`;
+    li.innerHTML = `<button type="button"><span class="no">${pad(i + 1)}</span><span class="nm">${esc(p[0])}</span><span class="cat">${esc(p[1])}</span></button>`;
     plist.appendChild(li);
     const im = new Image(); im.src = p[4] || `img/${p[3]}.webp`; im.alt = p[0]; im.loading = i < 2 ? 'eager' : 'lazy'; pv.appendChild(im);
   });
@@ -221,7 +222,7 @@
   let J = [['Deltin Casino', 'Goa'], ['Lodha NCP', 'Mumbai'], ['Palladium Mall', 'Lower Parel'], ['Runwal', 'Mumbai'], ['Piramal', 'Mahalaxmi'], ['Della Resorts', 'Lonavala'], ['Palais Royal', 'Worli'], ['CJ House', 'Worli'], ['Rustom Jee', 'Prabhadevi'], ['Waterfront Tower', 'Colaba'], ['Radisson', 'Goa'], ['Prime Focus', 'Goregaon'], ['Tamora Hotel', 'Coimbatore'], ['Marriott Resort', 'Mahabaleshwar']];
   if (C && C.projects && C.projects.length) J = C.projects.map(p => [p.name, p.location]);
   const prj = document.getElementById('prj');
-  J.forEach(j => prj.insertAdjacentHTML('beforeend', `<div class="prow"><span class="a">${j[0]}</span><span class="b">${j[1]}</span></div>`));
+  J.forEach(j => prj.insertAdjacentHTML('beforeend', `<div class="prow"><span class="a">${esc(j[0])}</span><span class="b">${esc(j[1])}</span></div>`));
   if (!reduce) gsap.from('.prow', { opacity: 0, yPercent: 40, duration: 1, stagger: .05, ease: 'power3.out', scrollTrigger: { trigger: prj, start: 'top 85%' } });
 
   /* ---------- voices ---------- */
@@ -233,7 +234,7 @@
   ];
   if (C && C.testimonials && C.testimonials.length) V = C.testimonials.map(t => [t.name, t.firm, t.quote]);
   const who = document.getElementById('who'), qt = document.getElementById('qt');
-  V.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${v[0]}</b><span>${v[1]}</span>`; b.onclick = () => showQ(i, true); who.appendChild(b); });
+  V.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b>${esc(v[0])}</b><span>${esc(v[1])}</span>`; b.onclick = () => showQ(i, true); who.appendChild(b); });
   let qi = -1, qtimer;
   const showQ = (i, manual) => {
     clearTimeout(qtimer); if (i === qi && !manual) return;

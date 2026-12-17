@@ -12,7 +12,7 @@ uploaded images live in a **data folder** that must survive redeploys.
 | `ADMIN_USERNAME` | e.g. `ga-owner` | Login name (default `admin`, which attackers try first). 3-40 characters: letters, digits, `. _ -`. |
 | `DATA_DIR` | absolute path **outside** the app folder, e.g. `/home/USER/greenapple-data` | Database, backups, visitor log and `uploads/` all go here. |
 | `COOKIE_SECURE` | `1` | Once https is on. |
-| `TRUST_PROXY` | `1` | One proxy in front. Check Admin > Visitors shows different IPs/counts sensibly. |
+| `TRUST_PROXY` | `1` | Number of proxies in front of the app (see "TRUST_PROXY explained"). Verify in Admin > Settings > Deployment check. |
 | `ADMIN_OPEN` | `1` | Optional, staging only: public `/admin` with no login. Anyone can then edit the site and read enquiries. |
 
 | `PUBLIC_HOST` | e.g. `www.example.com` | Only if sign-in says "wrong origin" because the host rewrites the Host header. |
@@ -37,6 +37,39 @@ uploaded images live in a **data folder** that must survive redeploys.
 - `/admin` is marked noindex, framed pages are blocked, HSTS is sent once `COOKIE_SECURE=1`.
 - Limits are in memory per app process, so a restart resets them. For stronger protection put the site behind
   Cloudflare (free) and add its rate limiting rule for `/api/admin/login`.
+
+## TRUST_PROXY explained
+
+On a host like Hostinger, visitors do not connect to the app directly. A proxy (the host's web server) receives the
+request and passes it on, adding the visitor's real address in an `X-Forwarded-For` header. To the app, every
+connection then comes from the proxy. `TRUST_PROXY` is the number of proxies in front of the app, and tells it
+which address in that header to believe (counted from the right, because each proxy adds its own entry at the end).
+
+The app uses the visitor address for: sign-in throttling, the contact form limit (5 per hour per person), the
+limit on counted page views, and the security log.
+
+| Setting vs reality | What happens |
+|---|---|
+| Correct (usually `1` on a host) | Each visitor is counted separately. |
+| `0`, but a proxy exists | Everyone looks like the proxy: 8 wrong passwords from anybody block sign-in for all, and 5 contact messages in an hour from anybody block the form for all. Visitor stats are also wrong. Admin > Settings > Deployment check shows this in red. |
+| Too high (e.g. `2`, one proxy) | The app counts too far back and may pick the proxy's address, or falls back to the connecting address. Check shows an amber warning. |
+| `1`, but the app is reachable directly with no proxy | A visitor could invent the header and dodge the per-address limits. The per-account lock (10 wrong tries per 15 min) still holds. Only set it when a proxy really is there. |
+| Cloudflare in front of the host's proxy | Two proxies: use `2` (or `1` if the host sets the header from Cloudflare's own header). Use the Deployment check to confirm that "your address as the app sees it" matches your real public IP. |
+
+**How to verify:** sign in, open Admin > Settings > Deployment check, and compare "Your address as the app sees it"
+with your real public IP (search "what is my IP"). They must match. The app also logs one `[setup]` line on the
+first request if the setting looks wrong.
+
+## Other safeguards in the app
+
+- Text saved from the admin (product, project and client names) cannot contain `<` or `>`, and the public site
+  escapes it again before showing it, so nobody can inject scripts into the site through the admin.
+- Contact form: 5 per hour per person and 60 per hour overall; the inbox is capped at 5000 (oldest archived goes first).
+- Visitor tracking is capped (300 views per hour per address, 300,000 stored, 120 days kept).
+- `db.json` gets one copy per day in `DATA_DIR/db-copies` (14 kept). If `db.json` is ever unreadable the app
+  restores the newest copy; if there is none it refuses to start rather than overwrite it.
+- Slow-connection attacks are cut off (20 s for headers, 2 min per request); public pages cannot be framed by other sites.
+- CSV export neutralises spreadsheet formulas; uploads accept only real WEBP/PNG/JPG files, 8 MB at most.
 
 ## Hostinger (Business plan, Node.js Apps)
 

@@ -50,6 +50,8 @@ if (!OPEN_ADMIN && ENV_PW && ENV_PW.length < 12) { console.error('ADMIN_PASSWORD
 fs.mkdirSync(DATA, { recursive: true });
 fs.mkdirSync(UPLOADS, { recursive: true });
 const BACKUPS = path.join(DATA, 'backups');
+const DB_COPIES = path.join(DATA, 'db-copies'); // one full copy of db.json per day, last 14 kept
+fs.mkdirSync(DB_COPIES, { recursive: true });
 fs.mkdirSync(BACKUPS, { recursive: true });
 const VISITS_FILE = path.join(DATA, 'visits.jsonl');
 
@@ -78,8 +80,31 @@ async function checkPwAsync(pw, u) {
   return k.length === a.length && crypto.timingSafeEqual(k, a);
 }
 const DUMMY_USER = { salt: crypto.randomBytes(16).toString('hex'), hash: '00'.repeat(64) }; // same work for unknown usernames
+const COPY_RE = /^db-\d{4}-\d{2}-\d{2}\.json$/;
+function loadDb() {
+  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch (e) {
+    for (const f of fs.readdirSync(DB_COPIES).filter((x) => COPY_RE.test(x)).sort().reverse()) {
+      try {
+        const d = JSON.parse(fs.readFileSync(path.join(DB_COPIES, f), 'utf8'));
+        try { fs.copyFileSync(DB_FILE, DB_FILE + '.corrupt-' + Date.now()); } catch { /* keep going */ }
+        console.error(`  db.json was unreadable (${e.message}). Restored the copy from ${f}.`);
+        return d;
+      } catch { /* try an older copy */ }
+    }
+    console.error(`  db.json is unreadable (${e.message}) and there is no copy to restore. Not starting, so nothing gets overwritten.`);
+    process.exit(1);
+  }
+}
+function dailyCopy() {
+  try {
+    const f = path.join(DB_COPIES, `db-${new Date().toISOString().slice(0, 10)}.json`);
+    if (!fs.existsSync(f)) fs.copyFileSync(DB_FILE, f);
+    const all = fs.readdirSync(DB_COPIES).filter((x) => COPY_RE.test(x)).sort();
+    all.slice(0, Math.max(0, all.length - 14)).forEach((x) => { try { fs.unlinkSync(path.join(DB_COPIES, x)); } catch { /* ignore */ } });
+  } catch { /* a failed copy must never stop the site */ }
+}
 function init() {
-  if (fs.existsSync(DB_FILE)) db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  if (fs.existsSync(DB_FILE)) db = loadDb();
   else { db = require('./seed')(); save(); }
   const base = require('./seed')(); let dirty = false;
   for (const k of ['copy', 'seo', 'theme', 'pageUpdated']) if (!db[k]) { db[k] = base[k]; dirty = true; }
@@ -102,6 +127,7 @@ function init() {
   if (PROD && !OPEN_ADMIN && !ENV_PW) console.log('  Warning: ADMIN_PASSWORD is not set; using the password stored in the data folder.');
 }
 init();
+dailyCopy(); setInterval(dailyCopy, 6 * 3600 * 1000).unref();
 const SECRET = (() => {
   if (!fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(32).toString('hex'));
   return fs.readFileSync(SECRET_FILE, 'utf8').trim();
@@ -264,6 +290,7 @@ function clean(spec, body) {
     if (f.req && !s) throw bad(`${k[0].toUpperCase() + k.slice(1)} is required`);
     if (f.t === 's') {
       if (s.length > f.max) throw bad(`${k} must be at most ${f.max} characters`);
+      if (/[<>]/.test(s)) throw bad(`${k} can't contain < or > characters`);
       out[k] = s;
     } else {
       if (s && !IMG_PATH.test(s)) throw bad('Invalid image path');
@@ -291,11 +318,20 @@ const PAGES = {
 /* ------------------------------------------------------------ visitor tracker */
 let visits = [];
 try { visits = fs.readFileSync(VISITS_FILE, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { /* none yet */ }
+const VISIT_KEEP_MS = 120 * 864e5, VISIT_MAX = 300000; // analytics only looks back 90 days
+function pruneVisits() {
+  const cut = Date.now() - VISIT_KEEP_MS, before = visits.length;
+  visits = visits.filter((r) => r.t >= cut);
+  if (visits.length === before) return;
+  try { const tmp = VISITS_FILE + '.tmp'; fs.writeFileSync(tmp, visits.map((r) => JSON.stringify(r)).join('\n') + (visits.length ? '\n' : '')); fs.renameSync(tmp, VISITS_FILE); } catch { /* keep the old file */ }
+}
+pruneVisits(); setInterval(pruneVisits, 24 * 3600 * 1000).unref();
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|curl|wget|python|monitor|lighthouse|pingdom|uptime|scan|http-client|axios|node-fetch/i;
 function trackVisit(req, res, pagePath) {
   if (req.method !== 'GET' || !req.headers['user-agent'] || BOT.test(req.headers['user-agent'])) return;
   if (/prefetch|prerender/i.test(req.headers['sec-purpose'] || req.headers.purpose || '')) return;
   if (verify(cookie(req, 'ga_sid'))) return;                 // the admin's own visits are left out
+  if (visits.length >= VISIT_MAX || limited('vis:' + ipOf(req), 300, 3600 * 1000)) return; // a flood can't fill the disk or skew the stats
   let vid = cookie(req, 'ga_v');
   if (!/^[a-f0-9]{16}$/.test(vid)) { vid = crypto.randomBytes(8).toString('hex'); res.setHeader('Set-Cookie', `ga_v=${vid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000${COOKIE_SECURE ? '; Secure' : ''}`); }
   let ref = '';
@@ -364,7 +400,7 @@ const RUNTIME = `
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function handleEnquiry(req, res) {
   const ip = ipOf(req);
-  if (limited('enq:' + ip, 5, 60 * 60 * 1000)) throw new HttpError(429, 'Too many enquiries. Please try again later.');
+  if (limited('enq:' + ip, 5, 60 * 60 * 1000) || limited('enq:all', 60, 60 * 60 * 1000)) throw new HttpError(429, 'Too many enquiries. Please try again later.');
   if (!/^application\/json/.test(req.headers['content-type'] || '')) throw bad('Expected JSON');
   const b = await readJson(req, 20000);
   if (b.website) return json(res, 200, { ok: true }); // honeypot: pretend success
@@ -379,6 +415,10 @@ async function handleEnquiry(req, res) {
   if (email && !EMAIL_RE.test(email)) throw bad('Please enter a valid email');
   if (!message) throw bad('Please write a short message');
   db.enquiries.unshift({ id: uid(), name, email, phone, company, product, message, status: 'new', note: '', createdAt: now() });
+  while (db.enquiries.length > 5000) { // keep the inbox bounded: drop the oldest archived one first
+    let i = db.enquiries.length - 1; while (i > 0 && db.enquiries[i].status !== 'archived') i--;
+    db.enquiries.splice(db.enquiries[i].status === 'archived' ? i : db.enquiries.length - 1, 1);
+  }
   save();
   json(res, 201, { ok: true });
 }
@@ -642,6 +682,42 @@ async function admin(req, res, pathname, method) {
   }
   if (sub === '/security' && method === 'GET') return json(res, 200, secRecent(30));
 
+  if (sub === '/diagnostics' && method === 'GET') {
+    const socketIp = req.socket.remoteAddress || '';
+    const xff = String(req.headers['x-forwarded-for'] || '');
+    const xffList = xff.split(',').map((x) => x.trim()).filter(Boolean);
+    const proto = TRUST_PROXY ? String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() : '';
+    const https = !!req.socket.encrypted || proto === 'https';
+    const peerPrivate = /^(::1$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::ffff:(127|10|192\.168)\.|f[cd][0-9a-f]{2}:|fe80:)/i.test(socketIp);
+    const rel = path.relative(ROOT, DATA);
+    const writable = (d) => { try { const f = path.join(d, '.w' + uid()); fs.writeFileSync(f, 'x'); fs.unlinkSync(f); return true; } catch { return false; } };
+    const local = /^(127\.|::1$|::ffff:127\.)/.test(ipOf(req));
+    const checks = [];
+    const add = (level, title, detail) => checks.push({ level, title, detail });
+    // login
+    if (!OPEN_ADMIN) add('ok', 'Admin login is on', 'Sign-in is required, with throttling and server-side sessions.');
+    else add(local && !PROD ? 'warn' : 'bad', 'Admin is open (no login)', local && !PROD ? 'Fine on your own computer. On a live server set NODE_ENV=production.' : 'Anyone can edit the site and read enquiries. Set NODE_ENV=production and restart.');
+    add(ENV_PW ? 'ok' : 'warn', ENV_PW ? 'Password comes from the server settings' : 'Password is stored in the data folder', ENV_PW ? 'Change it in your hosting settings (ADMIN_PASSWORD) and restart.' : 'Set ADMIN_PASSWORD (12+ characters) in your hosting settings so you control it there.');
+    if (ADMIN_USER === 'admin') add('warn', 'Username is "admin"', 'Attackers try this name first. Set ADMIN_USERNAME to something else.');
+    // storage
+    const inside = rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+    add(writable(DATA) ? (inside && PROD ? 'warn' : 'ok') : 'bad', writable(DATA) ? 'Data folder is writable' : 'Data folder is NOT writable', `${DATA}${inside && PROD ? ' — this is inside the app folder, so a redeploy could wipe it. Set DATA_DIR to a folder outside the app.' : ''}`);
+    add(writable(UPLOADS) ? 'ok' : 'bad', writable(UPLOADS) ? 'Uploads folder is writable' : 'Uploads folder is NOT writable', UPLOADS);
+    try { const n = fs.readdirSync(DB_COPIES).filter((x) => COPY_RE.test(x)).length; add(n ? 'ok' : 'warn', 'Daily copies of the database', n ? `${n} kept (one per day, last 14).` : 'None yet; the first is made at start-up.'); } catch { /* skip */ }
+    // https
+    if (https) add(COOKIE_SECURE ? 'ok' : 'warn', COOKIE_SECURE ? 'HTTPS and secure cookies' : 'HTTPS is on but COOKIE_SECURE is not set', COOKIE_SECURE ? 'The sign-in cookie only travels over https.' : 'Set COOKIE_SECURE=1 and restart so the sign-in cookie is https-only.');
+    else add(PROD ? 'warn' : 'ok', 'This page was not opened over https', PROD ? 'Turn on SSL in your hosting, then set COOKIE_SECURE=1.' : 'Fine on your own computer.');
+    // proxy / visitor address
+    if (!TRUST_PROXY && xffList.length) add('bad', 'A proxy is in front but TRUST_PROXY is 0', `Every visitor looks like ${socketIp}, so one person's wrong passwords (or 5 contact-form messages) can block everyone, and visitor stats are wrong. Set TRUST_PROXY=${xffList.length} and restart.`);
+    else if (!TRUST_PROXY) add('ok', 'No proxy detected', 'Visitors are identified by their own connecting address.');
+    else if (!xffList.length) add('warn', `TRUST_PROXY is ${TRUST_PROXY} but no X-Forwarded-For header arrived`, 'The app falls back to the connecting address, which is safe. If your host does use a proxy, check the number; if there is none, set TRUST_PROXY=0.');
+    else if (xffList.length < TRUST_PROXY) add('warn', 'Fewer proxy addresses than TRUST_PROXY', `The header has ${xffList.length} address(es) but TRUST_PROXY is ${TRUST_PROXY}. Lower it to ${xffList.length}.`);
+    else add(xffList.length > TRUST_PROXY ? 'warn' : 'ok', xffList.length > TRUST_PROXY ? `Header has ${xffList.length} addresses, TRUST_PROXY is ${TRUST_PROXY}` : 'Visitor address detection works', `Your address as the app sees it: ${ipOf(req)}. Compare it with your real public IP (search "what is my IP"). ${xffList.length > TRUST_PROXY ? 'If it shows a proxy address instead of yours, raise TRUST_PROXY to ' + xffList.length + '.' : ''}`);
+    if (TRUST_PROXY && !peerPrivate && !local) add('warn', 'The proxy connects from a public address', `Connecting address: ${socketIp}. Normal for a hosting provider, but if the app is ever reachable directly, set TRUST_PROXY=0 so visitors can't fake their address.`);
+    add(PROD ? 'ok' : 'warn', PROD ? 'Production mode' : 'Not in production mode', PROD ? 'NODE_ENV=production.' : 'Set NODE_ENV=production on the live server.');
+    return json(res, 200, { ip: ipOf(req), socket: socketIp, forwardedFor: xff, trustProxy: TRUST_PROXY, checks });
+  }
+
   /* media */
   if (sub === '/media' && method === 'GET') return json(res, 200, listMedia());
   if (sub === '/media' && method === 'POST') {
@@ -718,12 +794,21 @@ function serveStatic(req, res, pathname) {
 }
 
 /* --------------------------------------------------------------- server */
+let proxyHinted = false;
+function proxyHint(req) { // one log line if TRUST_PROXY looks wrong; details in Admin > Settings > Deployment check
+  if (proxyHinted) return; proxyHinted = true;
+  const has = !!req.headers['x-forwarded-for'];
+  if (!TRUST_PROXY && has) console.warn('  [setup] X-Forwarded-For is present but TRUST_PROXY=0: visitors will all look like one address. Set TRUST_PROXY=1.');
+  else if (TRUST_PROXY && !has) console.warn(`  [setup] TRUST_PROXY=${TRUST_PROXY} but no X-Forwarded-For header on the first request. Check the number.`);
+}
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname, method = req.method;
     if (COOKIE_SECURE) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN'); // public pages can't be framed by other sites (admin pages send DENY)
+    if (p !== '/healthz') proxyHint(req);
     if (p === '/admin' || p.startsWith('/admin/') || p.startsWith('/api/admin/')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Referrer-Policy', 'no-referrer'); }
     if (p === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
     if (p === '/content.js') {
@@ -744,6 +829,11 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, status, { error: status === 500 ? 'Server error' : e.message });
   }
 });
+server.headersTimeout = 20000;   // slow-loris protection: headers must arrive within 20 s
+server.requestTimeout = 120000;  // a whole request (an 8 MB upload) within 2 min
+server.keepAliveTimeout = 5000;
+process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
+process.on('uncaughtException', (e) => console.error('uncaughtException', e)); // keep serving; state is file-backed and written synchronously
 const where = typeof PORT === 'number' ? `http://localhost:${PORT}` : `socket ${PORT}`;
 const started = () => {
   console.log(`  Greenapple site   ${where}/`);

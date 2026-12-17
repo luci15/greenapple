@@ -71,3 +71,10 @@
 - Throttle: per-IP 8/15min then block doubling to 24h; per-account 10/15min lock; counted at attempt start; success clears. Failed attempts delayed ~0.3-0.6s; async scrypt; dummy hash for unknown users; honeypot -> IP block.
 - Sessions are server-side (in-memory; 8h max, 2h idle; restart = sign out all); logout-all bumps `pv`. Origin check on all non-GET admin calls (`PUBLIC_HOST` escape hatch). `data/security.log` + Settings > Sign-in security. noindex, HSTS (COOKIE_SECURE), Permissions-Policy.
 - Known trade-off: account lock lets an attacker keep the owner out of sign-in in 15 min windows. Limits reset on restart; Cloudflare rate limiting suggested for more.
+
+## Production hardening pass (2026-12-17)
+- Found + fixed stored-XSS path: main.js inserted admin-written product/project/testimonial text via innerHTML. Now escaped client-side (`esc`) and server rejects `<`/`>` in those fields.
+- Caps: contact form 5/h per IP + 60/h overall, inbox max 5000; page-view tracking 300/h per IP, 300k rows, 120 days; request timeouts; X-Frame-Options SAMEORIGIN on public pages.
+- `db.json`: one copy/day in `DATA_DIR/db-copies` (14 kept); unreadable db restores newest copy, else refuses to start (never overwrites).
+- Admin Settings > Deployment check (`GET /api/admin/diagnostics`): login mode, env password/username, data/uploads writable, https/COOKIE_SECURE, TRUST_PROXY vs X-Forwarded-For (red/amber/green). One `[setup]` log line on the first request if TRUST_PROXY looks wrong. DEPLOY.md has "TRUST_PROXY explained".
+- Test gotcha: this machine can suspend mid-test (clock jumped a day), which expires rate-limit windows and fakes failures; rerun with a fast client.

@@ -452,7 +452,7 @@
 
   /* --------------------------------------------------------- settings */
   async function settings() {
-    const s = await api('/settings'); const summary = await api('/summary'); const stats = await api('/stats'); const sec = await api('/security').catch(() => []);
+    const s = await api('/settings'); const summary = await api('/summary'); const stats = await api('/stats'); const sec = await api('/security').catch(() => []); const diag = await api('/diagnostics').catch(() => null);
     const f = { email: text(s.email, { type: 'email', max: 120, req: true }), phone: text(s.phone, { max: 30 }), instagram: text(s.instagram, { max: 60 }), corporate: area(s.corporate, { max: 300, rows: 3 }), display: area(s.display, { max: 300, rows: 3 }) };
     const cur = text('', { type: 'password', ac: 'current-password' }), nxt = text('', { type: 'password', ac: 'new-password' });
     const rows = stats.map((x) => { const r = { s: x, label: text(x.label, { max: 40 }), value: text(x.value, { type: 'number' }), suffix: h('select', { class: 'in' }, h('option', { value: '', selected: !x.suffix }, 'None'), h('option', { value: '+', selected: x.suffix === '+' }, '+')) }; r.value.min = 0; r.value.step = 1; return r; });
@@ -476,6 +476,9 @@
             h('button', { class: 'btn pri', type: 'button', onclick: guard(async () => { await api('/stats', { method: 'PUT', body: { items: rows.map((r) => ({ key: r.s.key, label: r.label.value, value: r.value.value, suffix: r.suffix.value })) } }); toast('Numbers saved'); }) }, 'Save numbers'))),
         h('div', {},
           loginCard,
+          diag && h('div', { class: 'card' }, h('h2', {}, 'Deployment check'), h('p', { class: 'sub' }, 'Live checks of how this server is set up. Fix anything marked red; amber is worth a look.'),
+            h('div', { class: 'chks' }, diag.checks.map((c) => h('div', { class: 'chk ' + c.level }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('b', {}, c.title), h('span', {}, c.detail))))),
+            h('div', { class: 'chk-meta' }, 'Your address as the app sees it: ', h('code', {}, diag.ip || '—'), diag.forwardedFor ? [' · X-Forwarded-For: ', h('code', {}, diag.forwardedFor)] : null, ' · TRUST_PROXY = ', h('code', {}, String(diag.trustProxy)))),
           h('div', { class: 'card' }, h('h2', {}, 'Sign-in security'), h('p', { class: 'sub' }, 'Recent sign-in activity. Too many wrong attempts block an address for 15 minutes or more.'),
             sec.length ? h('ul', { class: 'act' }, sec.map((e) => h('li', {}, h('span', {}, SEC_LABEL[e.ev] || e.ev, e.user ? ' · ' + e.user : '', ' · ', h('code', {}, e.ip || '—')), h('time', {}, ago(e.t))))) : h('div', { class: 'empty' }, 'No sign-in activity yet.')),
           h('div', { class: 'card' }, h('h2', {}, 'Activity log'), summary.activity.length ? h('ul', { class: 'act' }, summary.activity.map((a) => h('li', {}, h('span', {}, a.a), h('time', {}, ago(a.t))))) : h('div', { class: 'empty' }, 'No activity yet.')))));

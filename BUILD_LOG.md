@@ -83,3 +83,8 @@
 
 ## 2026-12-16 — Login UI polish
 - Show/hide eye button on all password fields (login, change password). Sidebar now says "Signed in as <user>" instead of "local · this computer" (staging label kept for open mode). Login username box no longer pre-filled with "admin".
+
+## 2026-12-17 — Production hardening
+- Fixed stored-XSS path (innerHTML of admin content in main.js); `<`/`>` rejected server-side in product/project/testimonial text.
+- Added enquiry global cap + inbox cap, visit-tracking caps/pruning, server timeouts, process error handlers, daily db copies + corruption recovery, Deployment check card + diagnostics endpoint, setup hint log, DEPLOY.md sections (TRUST_PROXY explained, other safeguards).
+- Verified: hostile names render as plain text and run nothing (browser); API rejects `<`/`>`; enquiries 60 then 429 (clean run); 320-view flood counted 300; corrupt db restored from copy, and refuses to start with no copy leaving db.json untouched; diagnostics red/amber/green for TRUST_PROXY 0/1 cases; Settings card renders.
