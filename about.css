@@ -158,3 +158,10 @@
 .vc2 footer,.vc3 footer,.who2 footer{align-items:flex-start;justify-content:flex-start}
 
 @media(max-width:640px){.pill a{padding:10px 14px}.fac-list .nm{font-size:clamp(28px,9vw,40px)}.sec{padding-top:48px;padding-bottom:48px}.ab-story,.trio,.ab-stats{padding-bottom:48px}}
+
+/* shared inner-page bits */
+.btn{display:inline-flex;align-items:center;gap:10px;margin-top:clamp(20px,3.4vh,34px);padding:15px 28px;border-radius:999px;background:var(--lime);color:var(--ink);font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;transition:background .4s,transform .5s var(--out)}
+.btn:hover{background:#fff;transform:translateY(-2px)}
+.btn i{font-style:normal}
+.about-page .nav.solid{top:0;padding-top:12px;padding-bottom:12px;background:rgba(243,241,234,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.about-page .nav.solid .pill{background:transparent}

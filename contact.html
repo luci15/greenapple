@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact — Greenapple Limited</title>
+<meta name="description" content="Contact Greenapple Limited — enquiries, catalogue requests and display centre visits in Wadala, Mumbai.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="about.css">
+<link rel="stylesheet" href="contact.css">
+</head>
+<body class="about-page contact-page">
+<div class="progress" id="progress"></div>
+
+<header class="nav solid" id="nav">
+  <a class="logo" href="index.html" aria-label="Greenapple Limited"><img class="lt" src="img/logo-light.png" alt=""><img class="dk" src="img/logo.png" alt="Greenapple Limited"></a>
+  <nav class="pill">
+    <a href="index.html">Home</a>
+    <a href="products.html">Products</a>
+    <a href="about.html">About</a>
+    <a href="projects.html">Projects</a>
+    <a href="contact.html" class="on keep">Contact</a>
+  </nav>
+</header>
+
+<section class="ab-hero wrap" id="top">
+  <div class="deco" aria-hidden="true">
+    <svg class="d d1" data-depth="40" viewBox="0 0 210 64"><rect x="1" y="1" width="208" height="62" rx="31"/><rect x="12" y="12" width="186" height="40" rx="20"/><rect x="23" y="23" width="164" height="18" rx="9"/></svg>
+    <svg class="d d2" data-depth="-30" viewBox="0 0 140 64"><defs><clipPath id="hc"><rect x="1" y="1" width="138" height="62" rx="6"/></clipPath></defs><g clip-path="url(#hc)"><path d="M-40 70L30 -6M-26 70L44 -6M-12 70L58 -6M2 70L72 -6M16 70L86 -6M30 70L100 -6M44 70L114 -6M58 70L128 -6M72 70L142 -6M86 70L156 -6M100 70L170 -6M114 70L184 -6M128 70L198 -6"/></g><rect x="1" y="1" width="138" height="62" rx="6"/></svg>
+    <span class="d d3" data-depth="55"></span>
+    <span class="d d4" data-depth="-45"></span>
+  </div>
+  <span class="eyebrow">Get in touch</span>
+  <h1 class="ab-h1">
+    <span class="ln"><span>Let’s specify</span></span>
+    <span class="ln"><span>your next <em>surface.</em></span></span>
+  </h1>
+  <div class="ab-hero-foot">
+    <p>Architects, designers and builders — write to us about your project, request the full catalogue, or visit our display centre in Mumbai.</p>
+    <div class="cue"><i></i><span>Scroll</span></div>
+  </div>
+</section>
+
+<section class="ct wrap">
+  <div class="ct-info">
+    <a class="ci" href="mailto:info@greenapple.ltd" data-r><small>Email</small><b>info@greenapple.ltd</b><i>↗</i></a>
+    <a class="ci" href="tel:+919820080763" data-r><small>Phone</small><b>+91 98200 80763</b><i>↗</i></a>
+    <a class="ci" href="https://instagram.com/greenapple.ltd" target="_blank" rel="noopener" data-r><small>Instagram</small><b>@greenapple.ltd</b><i>↗</i></a>
+    <div class="ci static" data-r><small>Corporate office</small><p>A-164, 1st level, Antophill Warehousing Complex, Next to Vidyalankar College, Wadala, Mumbai 400037</p><a class="ulink" href="https://www.google.com/maps/search/?api=1&amp;query=Antophill%20Warehousing%20Complex%2C%20Wadala%2C%20Mumbai%20400037" target="_blank" rel="noopener">Open in Maps ↗</a></div>
+    <div class="ci static" data-r><small>Display centre</small><p>A-140/141, 1st level, Antophill Warehousing Complex, Next to Vidyalankar College, Wadala, Mumbai 400037</p><a class="ulink" href="https://www.google.com/maps/search/?api=1&amp;query=Antophill%20Warehousing%20Complex%2C%20Wadala%2C%20Mumbai%20400037" target="_blank" rel="noopener">Open in Maps ↗</a></div>
+  </div>
+
+  <form class="ct-form" id="enq" novalidate data-r>
+    <h2 class="h2">Send an <em>enquiry.</em></h2>
+    <div class="f-grid">
+      <label class="f"><span>Name *</span><input name="name" type="text" autocomplete="name" required><i></i></label>
+      <label class="f"><span>Email *</span><input name="email" type="email" autocomplete="email" required><i></i></label>
+      <label class="f"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"><i></i></label>
+      <label class="f"><span>Company / practice</span><input name="company" type="text" autocomplete="organization"><i></i></label>
+      <label class="f full"><span>I’m interested in</span>
+        <select name="interest">
+          <option>Façades & cladding</option>
+          <option>Ceilings & soffits</option>
+          <option>Flooring & parking tiles</option>
+          <option>Pool tiles</option>
+          <option>Adhesives & bonding systems</option>
+          <option>Installation services</option>
+          <option>Full product catalogue</option>
+          <option>Something else</option>
+        </select><i></i></label>
+      <div class="f-hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+      <label class="f full"><span>Message *</span><textarea name="message" rows="4" required></textarea><i></i></label>
+    </div>
+    <div class="f-foot">
+      <button class="btn" type="submit">Send enquiry <i>↗</i></button>
+      <p class="f-note" id="fNote">We’ll reply by email or phone. Prefer email? Write to info@greenapple.ltd.</p>
+    </div>
+  </form>
+</section>
+
+<footer class="wrap"><img src="img/logo.png" alt="Greenapple Limited"><span>&copy; 2026 Greenapple Limited. All rights reserved.</span></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="inner.js"></script>
+</body>
+</html>

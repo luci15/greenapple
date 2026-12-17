@@ -88,3 +88,48 @@
 - Fixed stored-XSS path (innerHTML of admin content in main.js); `<`/`>` rejected server-side in product/project/testimonial text.
 - Added enquiry global cap + inbox cap, visit-tracking caps/pruning, server timeouts, process error handlers, daily db copies + corruption recovery, Deployment check card + diagnostics endpoint, setup hint log, DEPLOY.md sections (TRUST_PROXY explained, other safeguards).
 - Verified: hostile names render as plain text and run nothing (browser); API rejects `<`/`>`; enquiries 60 then 429 (clean run); 320-view flood counted 300; corrupt db restored from copy, and refuses to start with no copy leaving db.json untouched; diagnostics red/amber/green for TRUST_PROXY 0/1 cases; Settings card renders.
+
+## 2026-12-14 — Projects + Contact pages
+- New: `projects.html/.css`, `contact.html/.css`, shared `inner.js` (Lenis, progress bar, hero motion, count-ups, reveals, project filter, enquiry form). Both reuse `about.css` (hero/deco/stats/btn/frosted nav).
+- Projects: 15 projects from PDF p.14 (no project photos in the PDF, so list is typographic), location filter chips (All / Mumbai / Goa / Elsewhere), hover dim + underline draw, CTA panel → contact.
+- Contact: email/phone/Instagram/two addresses (Open in Maps links) + enquiry form. Form is static-site only: validates, then opens the user's email app via `mailto:info@greenapple.ltd` (no backend).
+- Nav on index/about/projects/contact now links to `projects.html` and `contact.html`; Products still → `index.html#products` until the Products page exists.
+- Inner-page nav is now a frosted bar at all widths (logo no longer collides with content).
+- Verified 1440px + 375px: no console errors, no overflow, filter + form validation work.
+
+## 2026-12-16 — Projects page redesign (photo-led)
+- Replaced text list with an asymmetric 12-col photo-card grid (floating caption card, hover zoom + lime arrow, clip-wipe reveal + image parallax). Filter retained; filtered view flattens to 3 equal columns. Phone: 2-col grid with full-width every third card.
+- Images are ILLUSTRATIVE existing product/site photos (not the actual projects — PDF has none). To swap, change `img/<name>.webp` in each `.pj-card` in projects.html.
+- Verified 1440px + 375px: no console errors, no overflow.
+
+## 2026-12-16 — Contact form → enquiry backend
+- `contact.html` form now POSTs JSON to `/api/enquiries` (server.js): maps interest→`product`, adds honeypot `website`, validates name/email/message client-side; server errors (e.g. 429 rate limit) shown inline.
+- On static hosting (404/405 or network failure) it falls back to opening the email app (`mailto:`).
+- Tested against `node server.js`: invalid submit blocked, valid submit returned 201 and appeared in admin enquiries; test record deleted afterwards. Note: admin writes need header `x-ga: 1`.
+
+## Products page (2026-12-16)
+- Added `products.html`, `products.css`, `products.js`, `products-data.js` (generated data), `img/products/**` (webp, ~13MB, lazy-loaded).
+- Sections: overview of all 18 categories; full ranges for Vita (121 designs, Edition 01/02 filter, search, spec-card lightbox), Vito (22 GAL designs, drag rail), UV Boards (4 + installation SOP), Flexi Clay (34 designs, Texture Vol. 01/02).
+- Specs taken from supplied catalogue PDFs. Nav "Products" now links to `products.html` on all pages.
+- Categories with no supplied photos (empty zip folders): Vero, Stone Boards, Colorant, Aero, Armor, Tessora, Nex Clad, Thin Clad, Nardo, Eco Stone; they use existing `img/*.webp` and link to Contact.
+- Flexi Clay Bricks / Travertine / Slate & Granite collections not shown (PDFs only, no images extracted).
+- Verified at 1440px and 375px; no console errors, no horizontal overflow.
+
+## Products page rework (2026-12-16)
+- User rejected first Products page. Root causes fixed: `.ov` class clashed with styles.css hero overlay (overview collapsed/hidden); `.lead` clashed with about.css grid (lead text squeezed). Renamed to `.pov` / `.ps-lead`.
+- Vita/Clay grids: uniform square swatches (source tiles mix 2:1 landscape and 1:2 portrait; full tile still in lightbox).
+- Tag walls replaced by `.facts` rows; sub-nav given solid blurred bar; overview cards image-first (4:5) with range badge.
+
+- Products: added fixed floating "Request the catalogue" button (.fab, links to contact.html; hidden while lightbox is open; full-width on mobile).
+
+- Products: range intros upgraded: 3-image mosaic beside title/lead, spec panel card, numbered feature cards (Vita), scrolling applications marquee (Vita/Vito).
+
+## Projects masonry (2026-12-16)
+- projects.css: grid replaced with CSS-columns masonry (3 cols, 2 on <=900px) with cycling aspect ratios; filter still works. Fixed Krishna Raj data-loc (other -> mumbai).
+
+- Products overview compacted: 4 cols (3 tablet, 2 mobile), square cards; section height ~3900px -> ~2030px at 1440.
+
+## Motion layer (2026-12-16)
+- motion.js (Products + Projects): 3D hover tilt, magnetic buttons, per-letter title reveals, mosaic/panel parallax, clip reveals on overview cards, scroll-velocity outline marquee band (.band). Disabled under prefers-reduced-motion; tilt/magnetic only on fine pointers.
+
+- Home/About contact section: two-column layout (details left, enquiry form right) via enquiry.css; removed empty right side. Mobile (<=900px) unchanged, stacked.
