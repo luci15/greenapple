@@ -822,6 +822,10 @@ const server = http.createServer(async (req, res) => {
     if (method !== 'GET' && method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     if (p === '/' || p === '/index.html') return servePage(req, res, 'home', 'index.html', '/');
     if (p === '/about.html') return servePage(req, res, 'about', 'about.html', '/about.html');
+    { // any other top-level page (products.html, projects.html, contact.html ...) also gets theme colours + visitor tracking
+      const pg = p.match(/^\/([a-z0-9-]+)\.html$/);
+      if (pg && fs.existsSync(path.join(ROOT, pg[1] + '.html'))) return servePage(req, res, pg[1], pg[1] + '.html', p);
+    }
     serveStatic(req, res, p);
   } catch (e) {
     const status = e.status || 500;

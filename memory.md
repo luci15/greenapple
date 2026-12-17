@@ -90,3 +90,9 @@
 
 ## Products page gotchas
 - Inner pages load styles.css + about.css: avoid generic class names (`.ov`, `.lead`, `.chip`) when adding page CSS; namespace with page prefix (`.pov`, `.ps-lead`).
+
+## Merge with techinfinitydevelopers' pages (2026-12-17)
+- Teammate pushed Products, Projects, Contact pages (`products.html`, `projects.html`, `contact.html`, `inner.js`, `motion.js`, `products-data.js`) on 2026-12-16; merged into main (conflicts were only in memory.md/BUILD_LOG.md, kept both).
+- Their contact form already posts `{name,email,phone,company,product,message,website}` to `/api/enquiries` — matches the backend, so enquiries land in Admin > Enquiries.
+- Server now serves every top-level `*.html` through `servePage` so the new pages get theme colours and visitor tracking.
+- Gap: the new Products/Projects pages use static data (`products-data.js`, hard-coded list), so admin edits to products/projects only change the home page for now.

@@ -133,3 +133,7 @@
 - motion.js (Products + Projects): 3D hover tilt, magnetic buttons, per-letter title reveals, mosaic/panel parallax, clip reveals on overview cards, scroll-velocity outline marquee band (.band). Disabled under prefers-reduced-motion; tilt/magnetic only on fine pointers.
 
 - Home/About contact section: two-column layout (details left, enquiry form right) via enquiry.css; removed empty right side. Mobile (<=900px) unchanged, stacked.
+
+## 2026-12-17 — Merged teammate's pages, tracking for all pages
+- Pulled 5 commits (Products/Projects/Contact pages + motion layer); resolved notes-file conflicts; verified every page, asset and the contact-form JSON against the backend.
+- server.js: any top-level `*.html` page is served via `servePage` (theme + visitor tracking). Visitors tracker now lists the new pages.
