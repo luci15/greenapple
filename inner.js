@@ -47,6 +47,27 @@
     }));
   }
 
+  /* ---------- floating catalogue menu ---------- */
+  const fab = document.getElementById('fab'), fabMenu = document.getElementById('fabMenu');
+  if (fab && fabMenu) {
+    const setFab = o => { fabMenu.hidden = !o; fab.setAttribute('aria-expanded', o); fab.classList.toggle('open', o); };
+    fab.addEventListener('click', e => { e.stopPropagation(); setFab(fabMenu.hidden); });
+    document.addEventListener('click', e => { if (!fabMenu.hidden && !e.target.closest('#fabWrap')) setFab(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') setFab(false); });
+  }
+
+  /* ---------- contact: prefill from ?req= (physical catalogue / video) ---------- */
+  (() => {
+    const f = document.getElementById('enq'); if (!f) return;
+    const req = new URLSearchParams(location.search).get('req');
+    const T = { physical: ['Full product catalogue', 'I would like to receive a physical catalogue.\nDelivery address: '], video: ['Full product catalogue', 'I would like a product video / walkthrough of: '] };
+    if (!T[req]) return;
+    const sel = f.elements.interest, msg = f.elements.message;
+    if (sel) sel.value = T[req][0];
+    if (msg && !msg.value) msg.value = T[req][1];
+    const h = f.querySelector('.h2'); if (h) h.innerHTML = req === 'video' ? 'Get a <em>video.</em>' : 'Physical <em>catalogue.</em>';
+  })();
+
   /* ---------- contact: enquiry form → /api/enquiries (server.js); mailto fallback on static hosting ---------- */
   const form = document.getElementById('enq');
   if (form) {
@@ -85,6 +106,7 @@
 
   if (reduce) return;
 
+  if (document.querySelector('.ab-hero')) {
   /* ---------- hero ---------- */
   const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
   tl.from('.ab-hero .eyebrow', { opacity: 0, y: 14, duration: .8 }, .1)
@@ -101,6 +123,8 @@
     hero.addEventListener('mousemove', e => { const nx = e.clientX / innerWidth - .5; set.forEach(s => s.x(nx * s.depth)); });
   }
   gsap.to('.ab-h1', { yPercent: -10, opacity: .25, ease: 'none', scrollTrigger: { trigger: '.ab-hero', start: 'top top', end: 'bottom 20%', scrub: true } });
+
+  }
 
   /* ---------- stats ---------- */
   document.querySelectorAll('.ab-stats > div').forEach((d, i) => {

@@ -137,3 +137,14 @@
 ## 2026-12-17 — Merged teammate's pages, tracking for all pages
 - Pulled 5 commits (Products/Projects/Contact pages + motion layer); resolved notes-file conflicts; verified every page, asset and the contact-form JSON against the backend.
 - server.js: any top-level `*.html` page is served via `servePage` (theme + visitor tracking). Visitors tracker now lists the new pages.
+## Products restructure: hub + 18 category pages (2026-12-19)
+- products.html is now the hub: 4 signature-range panels + grid of all 18 categories, each linking to its own page.
+- New pages: vita, vito, uv-boards, flexi-clay (full galleries/lightbox via products.js + products-data.js); 14 generic pages (vero, stone-boards, colorant-boards, aero, armor, tessora, nex-clad, thin-clad, nardo-quartz, eco-stone, flexi-stone, corton-steel, clay-bond, iron-bond) with hero, specs, about, next-category nav.
+- Range-page hero (.rh): inset rounded photo, breadcrumb, huge title, parallax. Vito/UV use .gal tall grids; Vita/Clay keep square swatches.
+- Generated from scratchpad scripts; pages are static HTML. inner.js hero block guarded for pages without .ab-hero.
+- Generic pages specs come from catalogue one-liners; add real galleries when photos supplied.
+
+## Catalogue actions (2026-12-19)
+- Removed "Signature ranges" panels from products.html.
+- Three actions on all 19 product pages: Download catalogue (files/Greenapple-Catalogue.pdf = company profile PDF, 18MB, placeholder until real catalogue supplied), Request physical catalogue (contact.html?req=physical), Get a video (contact.html?req=video). Contact form prefills interest/message/heading from ?req=.
+- Floating button is now a "Get the catalogue" popup menu with the 3 actions; CTA panel at page bottom shows the 3 buttons. .pj-cta styles copied into products.css.

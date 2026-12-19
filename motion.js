@@ -7,7 +7,7 @@
 
   /* ---- 1. 3D hover tilt (event delegation: works for re-rendered grids) ---- */
   if (fine) {
-    const SEL = '.sw .im, .cl .im, .cat .im, .mosaic span, .uv-grid .im, .rail .im, .pj-card';
+    const SEL = '.sw .im, .cl .im, .cat .im, .gi .im, .fr-im, .mosaic span, .uv-grid .im, .rail .im, .pj-card';
     let cur = null;
     const reset = t => gsap.to(t, { rotationX: 0, rotationY: 0, duration: .8, ease: 'power3.out', overwrite: 'auto' });
     document.addEventListener('pointermove', e => {
@@ -31,7 +31,7 @@
   if (!window.ScrollTrigger) return;
 
   /* ---- 3. big titles: per-letter mask reveal ---- */
-  $$('.ps-title, .pj-cta h2').forEach(h => {
+  $$('.rh-title, .pj-cta h2').forEach(h => {
     if (h.dataset.split) return; h.dataset.split = 1;
     const walk = n => [...n.childNodes].forEach(c => {
       if (c.nodeType === 3) { const f = document.createDocumentFragment(); [...c.textContent].forEach(ch => { const s = document.createElement('span'); s.className = 'lt'; s.innerHTML = ch === ' ' ? '&nbsp;' : ch; s.style.display = 'inline-block'; f.append(s); }); c.replaceWith(f); }
@@ -49,6 +49,9 @@
   });
   $$('.specs > div, .feats li, .marq').forEach(n => gsap.from(n, { y: 40, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: n, start: 'top 92%', once: true } }));
   $$('.ps.dark').forEach(s => gsap.fromTo(s, { scale: .96 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: s, start: 'top 95%', end: 'top 35%', scrub: true } }));
+
+  $$('.rh-img').forEach(i => gsap.to(i, { yPercent: 8, ease: 'none', scrollTrigger: { trigger: '.rh', start: 'top top', end: 'bottom top', scrub: true } }));
+  $$('.fr').forEach((f,k) => gsap.from(f, { y: 70, opacity: 0, duration: 1.1, ease: 'power3.out', delay: (k%2)*.1, scrollTrigger: { trigger: f, start: 'top 92%', once: true } }));
 
   /* ---- 5. overview / gallery clip reveals ---- */
   ScrollTrigger.batch('.cat .im', { start: 'top 94%', once: true, onEnter: b => gsap.fromTo(b, { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.2, ease: 'expo.out', stagger: .07 }) });

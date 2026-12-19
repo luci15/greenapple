@@ -96,3 +96,4 @@
 - Their contact form already posts `{name,email,phone,company,product,message,website}` to `/api/enquiries` — matches the backend, so enquiries land in Admin > Enquiries.
 - Server now serves every top-level `*.html` through `servePage` so the new pages get theme colours and visitor tracking.
 - Gap: the new Products/Projects pages use static data (`products-data.js`, hard-coded list), so admin edits to products/projects only change the home page for now.
+- Product pages: one HTML per category (slug = name lowercased, hyphenated). Only vita/vito/uv-boards/flexi-clay have galleries. products.html = hub. Avoid data-r on elements also animated in motion.js (opacity conflict).
