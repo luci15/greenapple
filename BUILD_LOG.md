@@ -160,3 +160,4 @@
 - 2026-12-20 swatch viewer smoothness + CLS: preload/decode, solid disc bloom, Lenis-based scroll lock. CLS 0.098 -> 0, worst frame 1016ms -> 17ms. Local commit only.
 - 2026-12-20 viewer redesign: portrait frame (landscape photos rotated), image left + details right, left-to-right entrance, spec-card button, request-sample link. Tested 4 galleries on desktop + phone. Local commit only.
 - 2026-12-20 phone home navbar: full menu at top of hero, folds on scroll, restores at top. Checked 375 and 320px, scroll fold/restore, about/products pages unchanged. Local commit.
+- 2026-12-20 navbar glass rework: scroll-driven --p transition, richer glass at top, gliding active indicator (navfx.js on all pages), phone two-row→fold. Verified desktop+phone scroll sequence and inner pages. Local commit.

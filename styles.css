@@ -23,33 +23,44 @@ em,.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(24px,4vh,40px)}
 .sec-head p{max-width:34ch;color:var(--mute);font-size:1em}
 
-/* ---------- nav ---------- */
-.nav{position:fixed;z-index:60;top:16px;left:0;right:0;padding:0 calc(var(--gut) + var(--in));display:flex;align-items:center;justify-content:space-between;pointer-events:none;transition:transform .7s var(--out)}
+/* ---------- nav ----------
+   --p (0 at the top of the hero → 1 once solid) is driven by scroll in main.js, so the glass settles continuously instead of switching. */
+.nav{--p:0;position:fixed;z-index:60;top:calc(16px - 6px*var(--p));left:0;right:0;padding:0 calc(var(--gut) + var(--in));display:flex;align-items:center;justify-content:space-between;pointer-events:none;transition:transform .7s var(--out)}
+.nav.solid{--p:1}
 .nav>*{pointer-events:auto}
 .logo{position:relative;display:block;height:clamp(36px,2.4vw + 14px,56px);width:clamp(125px,8.6vw + 50px,200px)}
-.logo img{position:absolute;left:0;top:0;height:100%;width:auto;transition:opacity .4s}
-.logo .dk{opacity:0}
-.nav.solid .logo .dk{opacity:1}.nav.solid .logo .lt{opacity:0}
-.pill{display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;transition:background .5s,border-color .5s,color .5s}
-.pill a{padding:8px 16px;border-radius:999px;font-size:11px;font-weight:400;letter-spacing:.07em;text-transform:uppercase;transition:background .4s,color .4s}
-.pill a:hover{background:rgba(255,255,255,.18)}
-.pill a.on{background:#fff;color:var(--ink)}
-.nav.solid .pill{background:rgba(251,250,247,.92);border-color:var(--line);color:var(--ink)}
+.logo img{position:absolute;left:0;top:0;height:100%;width:auto}
+.logo .lt{opacity:clamp(0,calc(1 - (var(--p) - .42)*6),1)}
+.logo .dk{opacity:clamp(0,calc((var(--p) - .42)*6),1)}
+.pill{position:relative;display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;
+  background:rgba(255,255,255,calc(.13 + .79*var(--p)));
+  border:1px solid color-mix(in srgb,rgba(17,26,21,.13) calc(var(--p)*100%),rgba(255,255,255,.34));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,calc(.45*(1 - var(--p)))),inset 0 -1px 0 rgba(255,255,255,calc(.1*(1 - var(--p)))),0 10px 34px rgba(8,28,22,calc(.16 - .08*var(--p)));
+  backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
+  color:color-mix(in srgb,var(--ink) calc(var(--p)*100%),#fff)}
+.pill .ind{position:absolute;left:0;top:var(--t,5px);width:var(--w,0);height:var(--h,0);border-radius:999px;pointer-events:none;opacity:0;
+  transform:translateX(var(--x,0));background:color-mix(in srgb,var(--ink) calc(var(--p)*100%),#fff);
+  box-shadow:0 4px 14px rgba(8,28,22,calc(.18*(1 - var(--p))));
+  transition:transform .6s var(--out),width .6s var(--out),opacity .4s}
+.pill .ind.rdy{opacity:1}
+.pill a{position:relative;z-index:1;padding:9px 18px;border-radius:999px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;transition:background .4s,color .45s var(--out)}
+.pill a:hover{background:rgba(255,255,255,.14)}
 .nav.solid .pill a:hover{background:rgba(17,26,21,.07)}
-.nav.solid .pill a.on{background:var(--ink);color:#fff}
+.pill a.on,.pill a.on:hover{background:none;color:color-mix(in srgb,#fff calc(var(--p)*100%),var(--ink))}
 @keyframes pillIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media(max-width:760px){
+  .pill{padding:4px}
   .pill a{padding:8px 14px}
-  /* phone: at the top of the page the whole menu shows on a second row; once scrolled it folds to Home/current + Contact beside the logo */
-  .nav{flex-wrap:wrap;row-gap:8px}
+  /* phone: at the top the whole menu shows on a second row; once scrolled it folds to the current page + Contact beside the logo */
+  .nav{top:0;padding-top:10px;padding-bottom:10px;flex-wrap:wrap;row-gap:10px;
+    background:rgba(243,241,234,calc(.94*var(--p)));backdrop-filter:blur(calc(14px*var(--p)));-webkit-backdrop-filter:blur(calc(14px*var(--p)));
+    border-bottom:1px solid rgba(17,26,21,calc(.13*var(--p)))}
   .nav:not(.solid) .pill{order:3;flex:0 0 100%;justify-content:space-between;animation:pillIn .55s var(--out) both}
   .nav:not(.solid) .pill a{flex:1 1 auto;text-align:center;padding:9px 4px;font-size:10px;letter-spacing:.05em}
   .nav.solid{flex-wrap:nowrap;row-gap:0}
-  .nav.solid .pill{animation:pillIn .55s var(--out) both}
+  .nav.solid .pill{animation:pillIn .55s var(--out) both;box-shadow:none}
   .nav.solid .pill a:not(.on):not(.keep){display:none}
-  .nav{top:0;padding-top:10px;padding-bottom:10px;transition:transform .7s var(--out),background .4s,backdrop-filter .4s}
-  .nav.solid{background:rgba(243,241,234,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-  .nav.solid .pill{background:transparent;border-color:var(--line)}
+  .pill{background:rgba(255,255,255,calc(.14*(1 - var(--p))))}
   .logo{height:34px;width:122px}
 }
 

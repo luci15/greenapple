@@ -22,7 +22,9 @@
 
   /* ---------- nav ---------- */
   const nav = document.getElementById('nav'), links = [...document.querySelectorAll('#pill a')];
-  ScrollTrigger.create({ trigger: '#bento', start: 'top 8%', onEnter: () => nav.classList.add('solid'), onLeaveBack: () => nav.classList.remove('solid') });
+  /* glass settles continuously with scroll: --p 0 → 1 between the hero's lower half and the first section, 'solid' at the end */
+  const setNav = q => { const p = q * q * (3 - 2 * q); nav.style.setProperty('--p', p.toFixed(3)); nav.classList.toggle('solid', q >= .999); };
+  ScrollTrigger.create({ trigger: '#bento', start: 'top 60%', end: 'top 8%', onUpdate: s => setNav(s.progress), onRefresh: s => setNav(s.progress) });
   ['#top', '#products', '#about', '#projects', '#contact'].forEach((id, i) => ScrollTrigger.create({
     trigger: id, start: 'top 45%', end: 'bottom 45%', onToggle: s => { if (s.isActive) links.forEach((l, k) => l.classList.toggle('on', k === i)); }
   }));

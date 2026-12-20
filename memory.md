@@ -124,3 +124,10 @@
 - Phone (≤760px), home hero: at the top the full menu (Home, Products, About, Projects, Contact) shows as a full-width pill on a second row under the logo. After scrolling past the hero (`.nav.solid`, toggled in main.js at `#bento`) it folds to logo + current page + Contact on one row; scrolling back up restores the full menu. A short `pillIn` fade/slide plays on each change.
 - Hero headline moved to `top:128px` on phones so it clears the two-row nav. Fits down to 320px.
 - Inner pages keep the compact nav (their nav is `.solid` from load); desktop nav unchanged.
+
+## Navbar glass rework (2026-12-20)
+- Nav state is a CSS variable `--p` (0 at top of hero → 1 solid). On the home page `main.js` drives it from scroll (ScrollTrigger on `#bento`, scroll 0 → bento top 8%, smoothstep) and sets class `solid` only at p=1. Inner pages have `.nav.solid` from load (`.nav.solid{--p:1}`), so they look as before.
+- Glass pill: translucent white + blur(22px) saturate(1.7) + inner top highlight + soft shadow at top; settles to the opaque light pill with dark text as p→1. Text colour, border, shadow, nav top offset (16→10px) and phone strip background/blur all interpolate with `--p`. Logo swaps light→dark quickly around p≈.42–.58 (no ghosted overlap).
+- Active page highlight is one gliding `.ind` element created by `navfx.js` (loaded on every page): positioned from the `.on` link, slides when `.on` changes, repositions without animation on resize/layout change.
+- Pitfall fixed: the MutationObserver in navfx.js re-triggered itself (classList.add on an existing class still fires a mutation) and froze the page; it now ignores the indicator's own changes and only toggles `rdy` when needed.
+- Phone (≤760px): full menu on a second row at the top; folds to current page + Contact at p=1.
