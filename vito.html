@@ -68,7 +68,16 @@
   <button type="button" class="x" id="lbClose" aria-label="Close">✕</button>
   <button type="button" class="p" id="lbPrev" aria-label="Previous">←</button>
   <button type="button" class="n" id="lbNext" aria-label="Next">→</button>
-  <figure><img id="lbImg" alt=""><figcaption><b id="lbName"></b><span id="lbMeta"></span><div class="lb-tabs" id="lbTabs" hidden><button type="button" class="on" data-v="tile">Tile</button><button type="button" data-v="card">Spec card</button></div></figcaption></figure>
+  <div class="lb-stage" id="lbStage">
+    <div class="lb-pic" id="lbPic"><img id="lbImg" alt=""></div>
+    <div class="lb-info" id="lbInfo">
+      <span class="lb-kick" id="lbKick"></span>
+      <h2 class="lb-name" id="lbName"></h2>
+      <dl class="lb-dims" id="lbDims"></dl>
+      <div class="lb-act"><button type="button" class="lb-btn" id="lbSpec" hidden></button><a class="lb-link" id="lbReq" href="contact.html">Request sample</a></div>
+      <span class="lb-count" id="lbCount"></span>
+    </div>
+  </div>
 </div>
 
 <footer class="wrap"><img src="img/logo.png" alt="Greenapple Limited"><span>&copy; 2026 Greenapple Limited. All rights reserved.</span></footer>

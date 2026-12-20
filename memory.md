@@ -111,3 +111,11 @@
 - Tested: Vita, Vito, UV Boards, Flexi Clay × desktop 1440 / tablet 768 / phone 375: drop seen, real tile hidden then restored, bloom origin = card centre, next arrow works, close unlocks scroll.
 - Smoothness/CLS rework (2026-12-20): (1) big image is preloaded+decoded before the bloom; (2) viewer is built invisibly underneath, only a plain colour `.disc` is clipped (no image/layout work mid-animation); (3) page scroll is locked WITHOUT toggling `overflow` — Lenis paused via `window.GA_LENIS` (exposed in inner.js) + wheel/touch/keys blocked while locked. Toggling overflow caused a 15px scrollbar width change (body reflow, CLS 0.06) and an 88px scroll jump on close (Lenis kept its own scroll position).
 - Measured before→after (1440px, Vita): CLS 0.098 → 0; worst frame 1016 ms → 17 ms; tiles no longer move. Repeat runs on all 4 galleries at 1280px: 341 frames, worst 17 ms, CLS 0 (Flexi Clay shows a 0.002 shift, untraced). Cold first open can hitch ~100 ms (image decode).
+
+## Swatch viewer layout (2026-12-20)
+- Viewer (`#lb`, same markup in vita/vito/uv-boards/flexi-clay.html): portrait frame `.lb-pic` (1:2) on the left, details `.lb-info` on the right (kicker, name, Size/Thickness list, "View spec card" button, "Request sample" link, n / total). Phones stack picture above details.
+- Landscape source photos (58 of 121 Vita tiles are 2:1 landscape = the 600×1200 tile laid on its side) are rotated 90° in the frame (`.rot`), so every design reads portrait like the real product. Majority + real panel shape are portrait.
+- Entrance: picture slides in from the left, then details fade/slide in left→right (stagger). Next/prev and spec-card toggle reuse the same transition (`swap()`/`enter()` in products.js).
+- Spec card: button shown only when `card` exists (Vita); toggles the frame to a square showing the card, label becomes "Back to tile". Other ranges show "Request sample" only.
+- Data: each item gets `kick` + `dims` in products.js (Vita 600×1200 mm, 3 & 5 mm; Vito 1220×2440 mm, 3–15 mm; UV 2400×1200 mm, 6 mm; Clay shows tone only — no size on file).
+- "Request sample" → `contact.html?req=sample&design=…` (prefill handled in inner.js).

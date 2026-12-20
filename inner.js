@@ -62,11 +62,12 @@
     const f = document.getElementById('enq'); if (!f) return;
     const req = new URLSearchParams(location.search).get('req');
     const T = { physical: ['Full product catalogue', 'I would like to receive a physical catalogue.\nDelivery address: '], video: ['Full product catalogue', 'I would like a product video / walkthrough of: '] };
+    { const q = new URLSearchParams(location.search); T.sample = ['Full product catalogue', 'I would like a sample of: ' + (q.get('design') || '') + '\nDelivery address: ']; }
     if (!T[req]) return;
     const sel = f.elements.interest, msg = f.elements.message;
     if (sel) sel.value = T[req][0];
     if (msg && !msg.value) msg.value = T[req][1];
-    const h = f.querySelector('.h2'); if (h) h.innerHTML = req === 'video' ? 'Get a <em>video.</em>' : 'Physical <em>catalogue.</em>';
+    const h = f.querySelector('.h2'); if (h) h.innerHTML = req === 'video' ? 'Get a <em>video.</em>' : req === 'sample' ? 'Request a <em>sample.</em>' : 'Physical <em>catalogue.</em>';
   })();
 
   /* ---------- contact: enquiry form → /api/enquiries (server.js); mailto fallback on static hosting ---------- */

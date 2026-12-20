@@ -8,15 +8,36 @@
   const reveal = n => io.observe(n);
 
   /* ---------- lightbox ---------- */
-  const lb = $('#lb'), lbImg = $('#lbImg'), lbName = $('#lbName'), lbMeta = $('#lbMeta'), lbTabs = $('#lbTabs');
+  const lb = $('#lb'), lbImg = $('#lbImg'), lbName = $('#lbName'), lbPic = $('#lbPic'), lbKick = $('#lbKick'), lbDims = $('#lbDims'), lbSpec = $('#lbSpec'), lbReq = $('#lbReq'), lbCount = $('#lbCount'), lbStage = $('#lbStage');
   let set = [], idx = 0, view = 'tile', opener = null;
+  /* every design is shown portrait (the products are 1:2 panels); landscape photos are the same panel laid on its side, so they are turned 90 degrees */
   const show = () => {
     const it = set[idx]; if (!it) return;
-    const useCard = view === 'card' && it.card;
-    lbImg.src = useCard ? it.card : it.img; lbImg.alt = it.name || it.code || '';
-    lbName.textContent = it.name || it.code; lbMeta.textContent = it.meta || '';
-    lbTabs.hidden = !it.card;
-    $$('button', lbTabs).forEach(b => b.classList.toggle('on', b.dataset.v === (useCard ? 'card' : 'tile')));
+    const card = view === 'card' && !!it.card;
+    lbImg.src = card ? it.card : it.img; lbImg.alt = it.name || it.code || '';
+    lbPic.classList.toggle('card', card);
+    lbImg.classList.toggle('rot', !card && it.w > it.h * 1.05);
+    lbKick.textContent = it.kick || ''; lbName.textContent = it.name || it.code || '';
+    lbDims.innerHTML = (it.dims || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    lbSpec.hidden = !it.card; lbSpec.innerHTML = card ? 'Back to tile <i>←</i>' : 'View spec card <i>↗</i>';
+    lbReq.href = 'contact.html?req=sample&design=' + encodeURIComponent((it.name || it.code || '') + (it.kick ? ' (' + it.kick + ')' : ''));
+    lbCount.textContent = `${idx + 1} / ${set.length}`;
+    [-1, 1].forEach(j => { const n = set[(idx + j + set.length) % set.length]; if (n) { const m = new Image(); m.src = n.img; } });
+  };
+  /* picture slides in from the left, then the details follow left to right */
+  const infoParts = () => $$('#lbInfo > *');
+  const hideParts = () => { if (window.gsap) gsap.set([lbPic, ...infoParts()], { opacity: 0 }); };
+  const enter = () => {
+    if (!window.gsap || calm) { window.gsap && gsap.set([lbPic, ...infoParts()], { clearProps: 'opacity,transform' }); return; }
+    gsap.fromTo(lbPic, { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: .8, ease: 'power3.out', clearProps: 'transform,opacity' });
+    gsap.fromTo(infoParts(), { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: .65, ease: 'power3.out', stagger: .09, delay: .3, clearProps: 'transform,opacity' });
+  };
+  let swapping = false;
+  const swap = fn => {
+    if (swapping) return;
+    if (!window.gsap || calm) { fn(); return; }
+    swapping = true;
+    gsap.to([lbPic, ...infoParts()], { opacity: 0, x: 14, duration: .18, ease: 'power1.in', onComplete: () => { fn(); enter(); gsap.delayedCall(.8, () => { swapping = false; }); } });
   };
   /* tile -> tiny drop -> circle blooms over the page; close runs it backwards.
      Smoothness: the big image is decoded BEFORE the bloom, the viewer is built underneath a plain colour disc
@@ -42,12 +63,12 @@
     set = list; idx = i; view = 'tile'; opener = from;
     const im = tileOf(from), r = im ? im.getBoundingClientRect() : null;
     const reveal = () => { lb.hidden = false; show(); };
-    if (!window.gsap || calm || !r || !r.width) { reveal(); lock(); $('#lbClose').focus({ preventScroll: true }); return; }
+    if (!window.gsap || calm || !r || !r.width) { reveal(); lock(); if (window.gsap) gsap.set([lbPic, ...infoParts()], { clearProps: 'opacity,transform' }); $('#lbClose').focus({ preventScroll: true }); return; }
     busy = true; lock();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2, src = list[i].img, ready = preload(src);
     const d = makeDrop(r, src, getComputedStyle(im).borderRadius);
     unhide(); im.style.visibility = 'hidden'; hid = im;               /* the real tile is what shrinks */
-    gsap.set(lb, { opacity: 0, pointerEvents: 'none' }); gsap.set(lb.children, { opacity: 0 });
+    gsap.set(lb, { opacity: 0, pointerEvents: 'none' }); gsap.set(lb.children, { opacity: 0 }); hideParts();
     reveal();                                                          /* viewer is laid out underneath, invisible */
     const dsc = getDisc(); gsap.set(dsc, { display: 'none', clipPath: `circle(8px at ${cx}px ${cy}px)` });
     const fin = () => { d.remove(); gsap.set(dsc, { display: 'none' }); gsap.set([lb, ...lb.children], { clearProps: 'opacity,pointerEvents' }); busy = false; };
@@ -60,7 +81,8 @@
       .to(d, { opacity: 0, duration: .1 }, '<.04')
       .add(() => { gsap.set(lb, { opacity: 1, pointerEvents: 'auto' }); $('#lbClose').focus({ preventScroll: true }); })
       .set(dsc, { display: 'none' })                                    /* viewer has the same colour: seamless */
-      .to(lb.children, { opacity: 1, duration: .4, ease: 'power2.out' });
+      .set(lbStage, { opacity: 1 }).add(enter)
+      .to(lb.children, { opacity: 1, duration: .4, ease: 'power2.out' }, '<');
   };
   const close = () => {
     if (busy) return;
@@ -79,11 +101,11 @@
       .set(d, { autoAlpha: 1 }).set(dsc, { display: 'none' })
       .to(d, { width: r.width, height: r.height, x: r.left, y: r.top, borderRadius: getComputedStyle(im).borderRadius, duration: .5, ease: 'power3.out' });
   };
-  const step = d => { idx = (idx + d + set.length) % set.length; view = 'tile'; show(); };
+  const step = d => swap(() => { idx = (idx + d + set.length) % set.length; view = 'tile'; show(); });
   lb.setAttribute('data-lenis-prevent', '');
   $('#lbClose').onclick = close; $('#lbPrev').onclick = () => step(-1); $('#lbNext').onclick = () => step(1);
-  lb.addEventListener('click', e => { if (e.target === lb || e.target.tagName === 'FIGURE') close(); });
-  lbTabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; show(); } });
+  lb.addEventListener('click', e => { if (e.target === lb || e.target === lbStage) close(); });
+  lbSpec.addEventListener('click', () => swap(() => { view = view === 'card' ? 'tile' : 'card'; show(); }));
   addEventListener('keydown', e => { if (lb.hidden) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); });
 
   /* ---------- Vita ---------- */
@@ -91,8 +113,7 @@
   if (vGrid) {
     const vMore = $('#vitaMore'), vCount = $('#vitaCount'), vQ = $('#vitaQ');
     const PAGE = 24; let ed = 'all', q = '', shown = PAGE, vList = [];
-    const vMeta = v => `Vita · Edition ${v.ed}${v.series ? ' · ' + v.series : ''} · 600 × 1200 mm · 3 & 5 mm`;
-    D.vita.forEach(v => { v.meta = vMeta(v); });
+    D.vita.forEach(v => { v.kick = `Vita · Edition ${v.ed}${v.series ? ' · ' + v.series : ''}`; v.dims = [['Size', '600 × 1200 mm'], ['Thickness', '3 mm & 5 mm']]; });
     const vRender = (reset) => {
       vList = D.vita.filter(v => (ed === 'all' || v.ed === ed) && (!q || (v.name + ' ' + (v.series || '')).toLowerCase().includes(q)));
       if (reset) shown = PAGE;
@@ -118,8 +139,8 @@
   if (gal) {
     const key = gal.dataset.set, L = D[key] || [];
     L.forEach(v => {
-      if (key === 'vito') { v.name = v.code; v.meta = 'Vito HPL · 1220 × 2440 mm (8 × 4 ft) · 3–15 mm'; }
-      else { v.meta = 'UV Boards · 2400 × 1200 mm · 6 mm'; }
+      if (key === 'vito') { v.name = v.code; v.kick = 'Vito · HPL exterior panel'; v.dims = [['Panel size', '1220 × 2440 mm'], ['Thickness', '3 – 15 mm']]; }
+      else { v.kick = 'UV Boards · ' + v.code; v.dims = [['Size', '2400 × 1200 mm'], ['Thickness', '6 mm']]; }
     });
     L.forEach((v, i) => {
       const li = el('li', 'gi', `<button type="button" aria-label="${esc(v.name)}"><span class="im"><img src="${esc(v.img)}" alt="" loading="lazy" width="${v.w}" height="${v.h}"></span><b>${esc(v.name)}</b>${key === 'uv' ? `<small>${esc(v.code)}</small>` : ''}</button>`);
@@ -134,7 +155,7 @@
   const clayRender = vol => {
     const list = D.clay.filter(c => c.vol === vol); cg.textContent = '';
     list.forEach((c, i) => {
-      c.meta = `Flexi Clay · Texture Vol. ${c.vol}${c.tone ? ' · ' + c.tone : ''}`;
+      c.kick = `Flexi Clay · Texture Vol. ${c.vol}`; c.dims = c.tone ? [['Tone', c.tone]] : [];
       const li = el('li', 'cl', `<button type="button" aria-label="${esc(c.name)}"><span class="im"><img src="${esc(c.img)}" alt="" loading="lazy" width="${c.w}" height="${c.h}"></span><b>${esc(c.name)}</b>${c.tone ? `<span>${esc(c.tone)}</span>` : ''}</button>`);
       li.firstChild.onclick = e => open(list, i, e.currentTarget); cg.append(li); reveal(li);
     });
