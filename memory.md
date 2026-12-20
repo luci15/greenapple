@@ -119,3 +119,8 @@
 - Spec card: button shown only when `card` exists (Vita); toggles the frame to a square showing the card, label becomes "Back to tile". Other ranges show "Request sample" only.
 - Data: each item gets `kick` + `dims` in products.js (Vita 600×1200 mm, 3 & 5 mm; Vito 1220×2440 mm, 3–15 mm; UV 2400×1200 mm, 6 mm; Clay shows tone only — no size on file).
 - "Request sample" → `contact.html?req=sample&design=…` (prefill handled in inner.js).
+
+## Home navbar on phone (2026-12-20)
+- Phone (≤760px), home hero: at the top the full menu (Home, Products, About, Projects, Contact) shows as a full-width pill on a second row under the logo. After scrolling past the hero (`.nav.solid`, toggled in main.js at `#bento`) it folds to logo + current page + Contact on one row; scrolling back up restores the full menu. A short `pillIn` fade/slide plays on each change.
+- Hero headline moved to `top:128px` on phones so it clears the two-row nav. Fits down to 320px.
+- Inner pages keep the compact nav (their nav is `.solid` from load); desktop nav unchanged.

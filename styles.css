@@ -37,8 +37,16 @@ em,.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400
 .nav.solid .pill{background:rgba(251,250,247,.92);border-color:var(--line);color:var(--ink)}
 .nav.solid .pill a:hover{background:rgba(17,26,21,.07)}
 .nav.solid .pill a.on{background:var(--ink);color:#fff}
+@keyframes pillIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @media(max-width:760px){
-  .pill a:not(.on):not(.keep){display:none}.pill a{padding:8px 14px}
+  .pill a{padding:8px 14px}
+  /* phone: at the top of the page the whole menu shows on a second row; once scrolled it folds to Home/current + Contact beside the logo */
+  .nav{flex-wrap:wrap;row-gap:8px}
+  .nav:not(.solid) .pill{order:3;flex:0 0 100%;justify-content:space-between;animation:pillIn .55s var(--out) both}
+  .nav:not(.solid) .pill a{flex:1 1 auto;text-align:center;padding:9px 4px;font-size:10px;letter-spacing:.05em}
+  .nav.solid{flex-wrap:nowrap;row-gap:0}
+  .nav.solid .pill{animation:pillIn .55s var(--out) both}
+  .nav.solid .pill a:not(.on):not(.keep){display:none}
   .nav{top:0;padding-top:10px;padding-bottom:10px;transition:transform .7s var(--out),background .4s,backdrop-filter .4s}
   .nav.solid{background:rgba(243,241,234,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
   .nav.solid .pill{background:transparent;border-color:var(--line)}
@@ -200,7 +208,7 @@ footer img{height:clamp(28px,1.6vw + 14px,44px);width:auto}
   .bg-grid{grid-template-columns:1fr 1fr;grid-auto-rows:auto}
   .cell{min-height:168px}
   .cell.img{min-height:220px}
-  .fhero h1{top:96px}
+  .fhero h1{top:128px}
   .fhero .scrollcue{bottom:28px;font-size:10px}
   .pv{height:46vh;min-height:300px}
   .prow .b{font-size:10px}

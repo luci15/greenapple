@@ -159,3 +159,4 @@
 - 2026-12-20 swatch animation: real tile now hides and squeezes (no visible duplicate); tested 4 galleries x 3 widths. Local commit only.
 - 2026-12-20 swatch viewer smoothness + CLS: preload/decode, solid disc bloom, Lenis-based scroll lock. CLS 0.098 -> 0, worst frame 1016ms -> 17ms. Local commit only.
 - 2026-12-20 viewer redesign: portrait frame (landscape photos rotated), image left + details right, left-to-right entrance, spec-card button, request-sample link. Tested 4 galleries on desktop + phone. Local commit only.
+- 2026-12-20 phone home navbar: full menu at top of hero, folds on scroll, restores at top. Checked 375 and 320px, scroll fold/restore, about/products pages unchanged. Local commit.
