@@ -301,9 +301,9 @@ body:has(.lb:not([hidden])) .fab-wrap{display:none}
 
 /* ===== compact hub: category chips + 6-column grid ===== */
 .cat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:clamp(4px,1vw,12px) 0 clamp(16px,2vw,26px)}
-.cat-bar .chip{cursor:pointer;font-family:inherit;color:var(--ink);padding:9px 18px}
+.cat-bar .chip{cursor:pointer;font-family:inherit;color:var(--ink);padding:9px 18px;display:inline-flex;align-items:center;gap:8px;line-height:1}
 .cat-bar .chip.on{color:#fff}
-.cat-bar .chip sup{font-size:10px;letter-spacing:0;margin-left:4px;opacity:.6;vertical-align:top;position:relative;top:-1px}
+.cat-bar .chip sup{font-size:11px;letter-spacing:0;line-height:1;opacity:.6;vertical-align:baseline;position:static;font-variant-numeric:tabular-nums}
 .cat-bar .chip.on sup{opacity:.8}
 .cat-n{margin-left:auto;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .pov .cat-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(10px,1.1vw,18px)}

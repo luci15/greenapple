@@ -154,3 +154,4 @@
 - Built category chips + compact 6-column grid on products.html (`hub.js`, CSS appended to `products.css`). All 18 fit in 3 rows at 1855px wide (~650px tall).
 - Verified in browser: filter counts 6/5/3/2/2/18, no console errors, mobile 3 columns with no horizontal overflow.
 - Open: catalogue PDF missing; not pushed.
+- 2026-12-20 chip counts vertically centred (inline-flex, no sup offset); local commit only.
