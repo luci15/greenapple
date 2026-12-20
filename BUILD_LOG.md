@@ -155,3 +155,4 @@
 - Verified in browser: filter counts 6/5/3/2/2/18, no console errors, mobile 3 columns with no horizontal overflow.
 - Open: catalogue PDF missing; not pushed.
 - 2026-12-20 chip counts vertically centred (inline-flex, no sup offset); local commit only.
+- 2026-12-20 swatch viewer: tile squeezes into a tiny drop in place, bloom from that point; close reverses. Local commit only.

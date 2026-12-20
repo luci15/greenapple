@@ -103,3 +103,7 @@
 - Grid: 6 cols ≥1400px (3:2 tiles), 5 / 4 / 3 cols below, 3 cols on phones (chips scroll sideways). Name + range sit under each tile, so touch needs no hover.
 - To add/move a product: edit its `data-g` (facade | stone | tiles | ceiling | bond) and the chip counts in the HTML.
 - Pulled teammate commit c4ad7ed (hub + 18 category pages). Gap: `files/Greenapple-Catalogue.pdf` is missing from the repo (.gitignore has `*.pdf`; server doesn't serve .pdf) so "Download catalogue" 404s.
+
+## Swatch viewer animation (2026-12-20)
+- `products.js` `open()/close()` (shared by Vita, Vito, UV Boards, Flexi Clay): clicked tile squeezes in place into a 14px drop (`.drop`, GSAP), then a circular clip-path blooms from that same point over the page; close shrinks back to the tile. Plain open/close when `prefers-reduced-motion` or no GSAP.
+- Checked: bloom origin equals the clicked card's centre for left and right cards.

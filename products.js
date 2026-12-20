@@ -18,8 +18,42 @@
     lbTabs.hidden = !it.card;
     $$('button', lbTabs).forEach(b => b.classList.toggle('on', b.dataset.v === (useCard ? 'card' : 'tile')));
   };
-  const open = (list, i, from) => { set = list; idx = i; view = 'tile'; opener = from; lb.hidden = false; document.documentElement.style.overflow = 'hidden'; show(); $('#lbClose').focus(); };
-  const close = () => { lb.hidden = true; document.documentElement.style.overflow = ''; lbImg.removeAttribute('src'); if (opener) opener.focus(); };
+  /* tile -> tiny drop -> falls -> circle blooms into the viewer; close shrinks back to the tile */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let busy = false;
+  const reach = (x, y) => Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 4;
+  const open = (list, i, from) => {
+    if (busy) return;
+    set = list; idx = i; view = 'tile'; opener = from;
+    const im = from && from.querySelector ? (from.querySelector('.im') || from) : null, r = im ? im.getBoundingClientRect() : null;
+    const reveal = () => { lb.hidden = false; document.documentElement.style.overflow = 'hidden'; show(); $('#lbClose').focus({ preventScroll: true }); };
+    if (!window.gsap || calm || !r || !r.width) { reveal(); return; }
+    busy = true;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const d = el('div', 'drop'); d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background-image:url("${esc(list[i].img)}")`;
+    document.body.append(d);
+    const fin = () => { d.remove(); gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; };
+    /* squeeze the tile into a tiny drop where it sits, then grow that drop over the whole page */
+    gsap.timeline({ onComplete: fin })
+      .to(d, { width: 14, height: 14, left: cx - 7, top: cy - 7, borderRadius: '50%', duration: .55, ease: 'power3.inOut' })
+      .to(d, { scale: 1.35, duration: .12, ease: 'power1.out' })
+      .add(() => { gsap.set(lb, { clipPath: `circle(8px at ${cx}px ${cy}px)` }); gsap.set(lb.children, { opacity: 0 }); reveal(); })
+      .to(lb, { clipPath: `circle(${reach(cx, cy)}px at ${cx}px ${cy}px)`, duration: .9, ease: 'power3.inOut' })
+      .to(d, { opacity: 0, duration: .15 }, '<.1')
+      .to(lb.children, { opacity: 1, duration: .45, ease: 'power2.out' }, '-=.4');
+  };
+  const close = () => {
+    if (busy) return;
+    const done = () => { lb.hidden = true; document.documentElement.style.overflow = ''; lbImg.removeAttribute('src'); window.gsap && gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; if (opener) opener.focus({ preventScroll: true }); };
+    const im = opener && opener.querySelector ? (opener.querySelector('.im') || opener) : null, r = im ? im.getBoundingClientRect() : null;
+    if (!window.gsap || calm || !r) { done(); return; }
+    busy = true;
+    const cx = Math.max(0, Math.min(innerWidth, r.left + r.width / 2)), cy = Math.max(0, Math.min(innerHeight, r.top + r.height / 2));
+    gsap.timeline({ onComplete: done })
+      .to(lb.children, { opacity: 0, duration: .2 })
+      .to(lb, { clipPath: `circle(0px at ${cx}px ${cy}px)`, duration: .6, ease: 'power3.inOut' }, '<.05');
+  };
   const step = d => { idx = (idx + d + set.length) % set.length; view = 'tile'; show(); };
   lb.setAttribute('data-lenis-prevent', '');
   $('#lbClose').onclick = close; $('#lbPrev').onclick = () => step(-1); $('#lbNext').onclick = () => step(1);

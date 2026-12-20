@@ -326,3 +326,6 @@ body:has(.lb:not([hidden])) .fab-wrap{display:none}
   .pov .cat h3{font-size:13px;white-space:normal;line-height:1.2}
   .pov .cat em{display:none}
 }
+
+/* swatch drop animation */
+.drop{position:fixed;z-index:130;background-size:cover;background-position:center;border-radius:10px;pointer-events:none;will-change:transform,width,height}
