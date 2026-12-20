@@ -142,3 +142,8 @@
 - Same green pill colour applies to all phone pages (inner pages start folded at p=1); `.about-page header.nav.solid .pill` overrides about.css's transparent pill.
 - ≤360px: logo 100×28, tighter link padding, so pill never touches the logo at 320px.
 - Gotcha: when replacing a CSS block by index, `'}\n'` matched a rule's own brace and left a stray `}` that swallowed `.fhero` (height 0). Always check brace balance. Also: a hidden Browser pane pauses rAF, so ScrollTrigger/p values lag in tests — show the preview pane before measuring.
+
+## Empty-space fixes, phones & tablets (2026-12-20)
+- Hero (≤900px): height is computed from content, not 100svh: `--ov` (bento overlap) + `--ht` (headline top) + 3.35×`--fs` (3 headline lines) + 96px gap, min-height 0. The "Architectural surfaces · since 2010" tagline is centred in that 96px gap just above the About card. ≤480px sets `--ht:128px` (clears the two-row nav). Desktop (>900px) unchanged.
+- Nav scroll range in main.js is now `start: 0` → bento top 8% (the old `top 60%` start went negative once the hero got shorter and left the nav half-solid at the top).
+- ≤480px: `.sec` padding 36px top/bottom (was ~65px), so the gap between sections (e.g. View more → Our foundation) is ~76px instead of ~130px.

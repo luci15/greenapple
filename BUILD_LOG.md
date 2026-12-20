@@ -164,3 +164,4 @@
 - 2026-12-20 home products: added themed View more button (links to products.html) + shown-count note. Checked desktop, narrow width, click destination. Local commit.
 - 2026-12-20 View more row: phone redesign (centred compact pill, progress bar, no double divider). Checked 375, 320, desktop. Local commit.
 - 2026-12-20 phone nav morph: pill compresses with scroll from full-width glass row to small static deep-green pill (scroll-driven, no layout jump); 320px fit fix. Verified 375/320 sequences, About page. Local commit.
+- 2026-12-20 phone/tablet empty space: content-sized hero (tagline fills gap above About card), nav range start:0, tighter section padding ≤480px. Checked 375/320/768 (hero gap 96px), products→foundation gap 130→76px. Local commit.
