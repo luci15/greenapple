@@ -107,3 +107,5 @@
 ## Swatch viewer animation (2026-12-20)
 - `products.js` `open()/close()` (shared by Vita, Vito, UV Boards, Flexi Clay): clicked tile squeezes in place into a 14px drop (`.drop`, GSAP), then a circular clip-path blooms from that same point over the page; close shrinks back to the tile. Plain open/close when `prefers-reduced-motion` or no GSAP.
 - Checked: bloom origin equals the clicked card's centre for left and right cards.
+- Fix (2026-12-20): the real tile's `.im` is hidden (visibility) the moment the copy takes over, so the clicked card itself appears to squeeze; it is shown again as the circle closes onto it. The copy takes the tile's own border-radius.
+- Tested: Vita, Vito, UV Boards, Flexi Clay × desktop 1440 / tablet 768 / phone 375: drop seen, real tile hidden then restored, bloom origin = card centre, next arrow works, close unlocks scroll.

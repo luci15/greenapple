@@ -156,3 +156,4 @@
 - Open: catalogue PDF missing; not pushed.
 - 2026-12-20 chip counts vertically centred (inline-flex, no sup offset); local commit only.
 - 2026-12-20 swatch viewer: tile squeezes into a tiny drop in place, bloom from that point; close reverses. Local commit only.
+- 2026-12-20 swatch animation: real tile now hides and squeezes (no visible duplicate); tested 4 galleries x 3 widths. Local commit only.

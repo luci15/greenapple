@@ -20,7 +20,8 @@
   };
   /* tile -> tiny drop -> falls -> circle blooms into the viewer; close shrinks back to the tile */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let busy = false;
+  let busy = false, hid = null;
+  const unhide = () => { if (hid) { hid.style.visibility = ''; hid = null; } };
   const reach = (x, y) => Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 4;
   const open = (list, i, from) => {
     if (busy) return;
@@ -31,8 +32,9 @@
     busy = true;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const d = el('div', 'drop'); d.setAttribute('aria-hidden', 'true');
-    d.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background-image:url("${esc(list[i].img)}")`;
+    d.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(im).borderRadius};background-image:url("${esc(list[i].img)}")`;
     document.body.append(d);
+    unhide(); im.style.visibility = 'hidden'; hid = im; /* the real tile is what shrinks: hide it the moment the copy takes over */
     const fin = () => { d.remove(); gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; };
     /* squeeze the tile into a tiny drop where it sits, then grow that drop over the whole page */
     gsap.timeline({ onComplete: fin })
@@ -45,11 +47,12 @@
   };
   const close = () => {
     if (busy) return;
-    const done = () => { lb.hidden = true; document.documentElement.style.overflow = ''; lbImg.removeAttribute('src'); window.gsap && gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; if (opener) opener.focus({ preventScroll: true }); };
+    const done = () => { unhide(); lb.hidden = true; document.documentElement.style.overflow = ''; lbImg.removeAttribute('src'); window.gsap && gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; if (opener) opener.focus({ preventScroll: true }); };
     const im = opener && opener.querySelector ? (opener.querySelector('.im') || opener) : null, r = im ? im.getBoundingClientRect() : null;
     if (!window.gsap || calm || !r) { done(); return; }
     busy = true;
     const cx = Math.max(0, Math.min(innerWidth, r.left + r.width / 2)), cy = Math.max(0, Math.min(innerHeight, r.top + r.height / 2));
+    unhide();
     gsap.timeline({ onComplete: done })
       .to(lb.children, { opacity: 0, duration: .2 })
       .to(lb, { clipPath: `circle(0px at ${cx}px ${cy}px)`, duration: .6, ease: 'power3.inOut' }, '<.05');
