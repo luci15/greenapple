@@ -147,3 +147,8 @@
 - Hero (≤900px): height is computed from content, not 100svh: `--ov` (bento overlap) + `--ht` (headline top) + 3.35×`--fs` (3 headline lines) + 96px gap, min-height 0. The "Architectural surfaces · since 2010" tagline is centred in that 96px gap just above the About card. ≤480px sets `--ht:128px` (clears the two-row nav). Desktop (>900px) unchanged.
 - Nav scroll range in main.js is now `start: 0` → bento top 8% (the old `top 60%` start went negative once the hero got shorter and left the nav half-solid at the top).
 - ≤480px: `.sec` padding 36px top/bottom (was ~65px), so the gap between sections (e.g. View more → Our foundation) is ~76px instead of ~130px.
+
+## Viewer focus ring + faster drop (2026-12-20)
+- The blue outline on × / the tile was the browser's default focus ring: open focuses #lbClose and close returns focus to the opener. `focusEl()` in products.js tracks keyboard vs pointer (keydown/pointerdown); after a mouse/touch open/close it adds `.noring` (no outline). Keyboard users get a themed ring (lime inside `.lb`, forest elsewhere) from `:focus-visible` rules at the end of products.css.
+- Do NOT name helper classes `.q`: `.q` already exists (quote style with min-height) and stretched the × into an oval.
+- Timings (open): drop shrink .32s power2.inOut, pulse .07s, bloom .5s, content fade .28s, picture .55s / details .5s stagger .06 delay .16. (close): content fade .1s, disc shrink .38s, clone grow .34s. Measured click→done ≈1.17s open (incl. image decode), ≈0.83s close (was ≈1.6s / ≈1.3s).

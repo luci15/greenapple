@@ -365,3 +365,9 @@ body:has(.lb:not([hidden])) .fab-wrap{display:none}
   .lb-act{justify-content:center;margin-top:4px}
   .lb-btn,.lb-link{padding:11px 18px}
 }
+
+/* focus rings: themed, keyboard only; none after a mouse/touch open or close */
+.noring,.noring:focus,.noring:focus-visible{outline:none!important;box-shadow:none}
+a:focus-visible,button:focus-visible{outline:2px solid var(--forest);outline-offset:3px}
+.lb a:focus-visible,.lb button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.lb button:focus:not(:focus-visible),.lb a:focus:not(:focus-visible){outline:none}
