@@ -167,3 +167,4 @@
 - 2026-12-20 phone/tablet empty space: content-sized hero (tagline fills gap above About card), nav range start:0, tighter section padding ≤480px. Checked 375/320/768 (hero gap 96px), products→foundation gap 130→76px. Local commit.
 - 2026-12-20 viewer: removed blue default focus ring (pointer opens/closes), themed keyboard ring, faster/smoother drop open+close (~30-35% quicker). Verified with real clicks at 530px. Local commit.
 - 2026-12-20 phone nav: more space between logo and menu row (10→18px). Verified 375px. Local commit.
+- 2026-12-20 viewer: open animation tuned to ≈1.1s (visible dot then bloom), hover preload of big image. Local commit.

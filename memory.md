@@ -153,3 +153,7 @@
 - Do NOT name helper classes `.q`: `.q` already exists (quote style with min-height) and stretched the × into an oval.
 - Timings (open): drop shrink .32s power2.inOut, pulse .07s, bloom .5s, content fade .28s, picture .55s / details .5s stagger .06 delay .16. (close): content fade .1s, disc shrink .38s, clone grow .34s. Measured click→done ≈1.17s open (incl. image decode), ≈0.83s close (was ≈1.6s / ≈1.3s).
 - Phone nav (home, top): logo→menu row gap increased 10px→18px (pill top 66.5px at p=0, nav height 119.5px, headline top 136px); folded end state unchanged.
+
+## Viewer open timing ≈1.1s (2026-12-20)
+- Open timeline: shrink .32s → dot hold .08s → bloom .4s (power2.inOut) → content fade .18s; picture .38s / details .34s (stagger .04, delay .03). Measured: dot ≈0.25–0.39s, bloom 0.39–0.77s, animation end ≈0.98s, content settled ≈1.1s.
+- The big image is preloaded/decoded on pointerenter/pointerdown/focus (`arm()` + `pcache` in products.js) so the click never waits on it. NB: the drop element is removed at the END of the timeline (not after the bloom) — measure that when timing.

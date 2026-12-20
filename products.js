@@ -29,8 +29,8 @@
   const hideParts = () => { if (window.gsap) gsap.set([lbPic, ...infoParts()], { opacity: 0 }); };
   const enter = () => {
     if (!window.gsap || calm) { window.gsap && gsap.set([lbPic, ...infoParts()], { clearProps: 'opacity,transform' }); return; }
-    gsap.fromTo(lbPic, { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: .55, ease: 'power3.out', clearProps: 'transform,opacity' });
-    gsap.fromTo(infoParts(), { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: 'power3.out', stagger: .06, delay: .16, clearProps: 'transform,opacity' });
+    gsap.fromTo(lbPic, { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: .38, ease: 'power3.out', clearProps: 'transform,opacity' });
+    gsap.fromTo(infoParts(), { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: .34, ease: 'power3.out', stagger: .04, delay: .03, clearProps: 'transform,opacity' });
   };
   let swapping = false;
   const swap = fn => {
@@ -65,7 +65,10 @@
   const reach = (x, y) => Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 4;
   const tileOf = n => (n && n.querySelector ? (n.querySelector('.im') || n) : null);
   const getDisc = () => disc || (disc = document.body.appendChild(el('div', 'disc')));
-  const preload = src => new Promise(res => { const m = new Image(); m.src = src; const t = setTimeout(res, 1800); (m.decode ? m.decode() : Promise.reject()).then(() => { clearTimeout(t); res(); }, () => { clearTimeout(t); res(); }); });
+  const pcache = new Map();
+  const preload = src => pcache.get(src) || (p => (pcache.set(src, p), p))(new Promise(res => { const m = new Image(); m.src = src; const t = setTimeout(res, 1800); (m.decode ? m.decode() : Promise.reject()).then(() => { clearTimeout(t); res(); }, () => { clearTimeout(t); res(); }); }));
+  /* start loading/decoding the big picture as soon as the pointer touches a tile, so the click never waits for it */
+  const arm = (b, list, i) => { const w = () => { if (list[i]) preload(list[i].img); }; ['pointerenter', 'pointerdown', 'focus'].forEach(t => b.addEventListener(t, w, { once: true })); };
   const makeDrop = (r, img, radius) => { const d = el('div', 'drop'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = `width:${r.width}px;height:${r.height}px;border-radius:${radius};background-image:url("${esc(img)}")`; document.body.append(d); gsap.set(d, { x: r.left, y: r.top }); return d; };
   const open = (list, i, from) => {
     if (busy) return;
@@ -83,15 +86,15 @@
     const fin = () => { d.remove(); gsap.set(dsc, { display: 'none' }); gsap.set([lb, ...lb.children], { clearProps: 'opacity,pointerEvents' }); busy = false; };
     const tl = gsap.timeline({ onComplete: fin });
     tl.to(d, { width: 14, height: 14, x: cx - 7, y: cy - 7, borderRadius: '50%', duration: .32, ease: 'power2.inOut' })
-      .to(d, { scale: 1.3, duration: .07, ease: 'power1.out' })
+      .to(d, { scale: 1.3, duration: .08, ease: 'power1.out' })
       .add(() => { tl.pause(); ready.then(() => tl.resume()); })        /* wait for the decoded image, never mid-bloom */
       .set(dsc, { display: 'block' })
-      .to(dsc, { clipPath: `circle(${reach(cx, cy)}px at ${cx}px ${cy}px)`, duration: .5, ease: 'power2.inOut' })
+      .to(dsc, { clipPath: `circle(${reach(cx, cy)}px at ${cx}px ${cy}px)`, duration: .4, ease: 'power2.inOut' })
       .to(d, { opacity: 0, duration: .08 }, '<.03')
       .add(() => { gsap.set(lb, { opacity: 1, pointerEvents: 'auto' }); focusEl($('#lbClose')); })
       .set(dsc, { display: 'none' })                                    /* viewer has the same colour: seamless */
       .set(lbStage, { opacity: 1 }).add(enter)
-      .to(lb.children, { opacity: 1, duration: .28, ease: 'power2.out' }, '<');
+      .to(lb.children, { opacity: 1, duration: .18, ease: 'power2.out' }, '<');
   };
   const close = () => {
     if (busy) return;
@@ -130,7 +133,7 @@
       if (!vList.length) vGrid.append(el('li', 'empty', 'No designs match your search.'));
       vList.slice(0, shown).forEach((v, i) => {
         const li = el('li', 'sw', `<button type="button" aria-label="${esc(v.name)}"><span class="im"><img src="${esc(v.img)}" alt="" loading="lazy" width="${v.w}" height="${v.h}"><span class="ed">ED. ${v.ed}</span></span><b>${esc(v.name)}</b>${v.series ? `<span>${esc(v.series)}</span>` : ''}</button>`);
-        li.firstChild.onclick = e => open(vList, i, e.currentTarget);
+        li.firstChild.onclick = e => open(vList, i, e.currentTarget); arm(li.firstChild, vList, i);
         vGrid.append(li); reveal(li);
       });
       vCount.textContent = `${vList.length} design${vList.length === 1 ? '' : 's'}`;
@@ -153,7 +156,7 @@
     });
     L.forEach((v, i) => {
       const li = el('li', 'gi', `<button type="button" aria-label="${esc(v.name)}"><span class="im"><img src="${esc(v.img)}" alt="" loading="lazy" width="${v.w}" height="${v.h}"></span><b>${esc(v.name)}</b>${key === 'uv' ? `<small>${esc(v.code)}</small>` : ''}</button>`);
-      li.firstChild.onclick = e => open(L, i, e.currentTarget);
+      li.firstChild.onclick = e => open(L, i, e.currentTarget); arm(li.firstChild, L, i);
       gal.append(li); reveal(li);
     });
   }
@@ -166,7 +169,7 @@
     list.forEach((c, i) => {
       c.kick = `Flexi Clay · Texture Vol. ${c.vol}`; c.dims = c.tone ? [['Tone', c.tone]] : [];
       const li = el('li', 'cl', `<button type="button" aria-label="${esc(c.name)}"><span class="im"><img src="${esc(c.img)}" alt="" loading="lazy" width="${c.w}" height="${c.h}"></span><b>${esc(c.name)}</b>${c.tone ? `<span>${esc(c.tone)}</span>` : ''}</button>`);
-      li.firstChild.onclick = e => open(list, i, e.currentTarget); cg.append(li); reveal(li);
+      li.firstChild.onclick = e => open(list, i, e.currentTarget); arm(li.firstChild, list, i); cg.append(li); reveal(li);
     });
     cc.textContent = `${list.length} designs`;
     if (window.ScrollTrigger) ScrollTrigger.refresh();
