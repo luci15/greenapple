@@ -215,6 +215,7 @@
     pcat.textContent = P[i][1]; pno.textContent = `${pad(i + 1)} / ${pad(P.length)}`; pnm.textContent = P[i][0]; pds.textContent = P[i][2];
   };
   setProd(0);
+  const shown = document.getElementById('pmShown'); if (shown) shown.textContent = P.length;
   lis.forEach((l, i) => {
     if (!touch) l.addEventListener('mouseenter', () => setProd(i));
     l.addEventListener('click', () => setProd(i));

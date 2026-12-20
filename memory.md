@@ -131,3 +131,6 @@
 - Active page highlight is one gliding `.ind` element created by `navfx.js` (loaded on every page): positioned from the `.on` link, slides when `.on` changes, repositions without animation on resize/layout change.
 - Pitfall fixed: the MutationObserver in navfx.js re-triggered itself (classList.add on an existing class still fires a mutation) and froze the page; it now ignores the indicator's own changes and only toggles `rdy` when needed.
 - Phone (≤760px): full menu on a second row at the top; folds to current page + Contact at p=1.
+
+## Home "View more" (2026-12-20)
+- Under the home products list/preview (`#products`): a row with "N of 18 categories shown" (N = featured count, set in main.js from `P.length`) and a lime pill "View more" with an ink arrow chip → `products.html`. Hover/focus: pill turns ink, chip turns lime, arrow slides through. Stacks full-width on phones (≤560px). Styles: `.pmore/.pm-note/.pm-btn` at end of styles.css.
