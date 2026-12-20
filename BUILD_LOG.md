@@ -148,3 +148,9 @@
 - Removed "Signature ranges" panels from products.html.
 - Three actions on all 19 product pages: Download catalogue (files/Greenapple-Catalogue.pdf = company profile PDF, 18MB, placeholder until real catalogue supplied), Request physical catalogue (contact.html?req=physical), Get a video (contact.html?req=video). Contact form prefills interest/message/heading from ?req=.
 - Floating button is now a "Get the catalogue" popup menu with the 3 actions; CTA panel at page bottom shows the 3 buttons. .pj-cta styles copied into products.css.
+
+## 2026-12-20 — Pull + products hub chips/grid
+- Pulled c4ad7ed (Products hub + 18 category pages); all pages 200 locally.
+- Built category chips + compact 6-column grid on products.html (`hub.js`, CSS appended to `products.css`). All 18 fit in 3 rows at 1855px wide (~650px tall).
+- Verified in browser: filter counts 6/5/3/2/2/18, no console errors, mobile 3 columns with no horizontal overflow.
+- Open: catalogue PDF missing; not pushed.

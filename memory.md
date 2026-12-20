@@ -97,3 +97,9 @@
 - Server now serves every top-level `*.html` through `servePage` so the new pages get theme colours and visitor tracking.
 - Gap: the new Products/Projects pages use static data (`products-data.js`, hard-coded list), so admin edits to products/projects only change the home page for now.
 - Product pages: one HTML per category (slug = name lowercased, hyphenated). Only vita/vito/uv-boards/flexi-clay have galleries. products.html = hub. Avoid data-r on elements also animated in motion.js (opacity conflict).
+
+## Products hub: category chips + compact grid (2026-12-20)
+- `products.html` #more: chips (All 18, Façade 6, Stone & clay 5, Tiles & floors 3, Ceilings 2, Bonding 2) filter the 18 tiles via `data-g` on each `<li>`; logic in `hub.js` (also honours `products.html#facade` etc.).
+- Grid: 6 cols ≥1400px (3:2 tiles), 5 / 4 / 3 cols below, 3 cols on phones (chips scroll sideways). Name + range sit under each tile, so touch needs no hover.
+- To add/move a product: edit its `data-g` (facade | stone | tiles | ceiling | bond) and the chip counts in the HTML.
+- Pulled teammate commit c4ad7ed (hub + 18 category pages). Gap: `files/Greenapple-Catalogue.pdf` is missing from the repo (.gitignore has `*.pdf`; server doesn't serve .pdf) so "Download catalogue" 404s.
