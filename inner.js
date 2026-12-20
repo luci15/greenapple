@@ -9,6 +9,7 @@
   let lenis = null;
   if (!reduce && window.Lenis) {
     lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.95 });
+    window.GA_LENIS = lenis; /* products.js pauses it while the viewer is open */
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(t => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);

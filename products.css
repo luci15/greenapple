@@ -328,4 +328,6 @@ body:has(.lb:not([hidden])) .fab-wrap{display:none}
 }
 
 /* swatch drop animation */
-.drop{position:fixed;z-index:130;background-size:cover;background-position:center;border-radius:10px;pointer-events:none;will-change:transform,width,height}
+.lb{background:rgb(15,26,20)}
+.drop{position:fixed;left:0;top:0;z-index:130;background-size:cover;background-position:center;pointer-events:none;will-change:transform,width,height}
+.disc{position:fixed;inset:0;z-index:125;background:rgb(15,26,20);pointer-events:none;display:none;will-change:clip-path}

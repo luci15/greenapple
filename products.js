@@ -18,44 +18,66 @@
     lbTabs.hidden = !it.card;
     $$('button', lbTabs).forEach(b => b.classList.toggle('on', b.dataset.v === (useCard ? 'card' : 'tile')));
   };
-  /* tile -> tiny drop -> falls -> circle blooms into the viewer; close shrinks back to the tile */
+  /* tile -> tiny drop -> circle blooms over the page; close runs it backwards.
+     Smoothness: the big image is decoded BEFORE the bloom, the viewer is built underneath a plain colour disc
+     (so no image/layout work happens mid-animation), only a solid disc is clipped, and the scrollbar gutter is
+     reserved so locking page scroll never shifts the layout. */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let busy = false, hid = null;
+  let busy = false, hid = null, disc = null;
+  /* page scroll lock without touching overflow (no scrollbar jump, no layout shift, Lenis stays in sync) */
+  let locked = false;
+  const lock = () => { locked = true; if (window.GA_LENIS) GA_LENIS.stop(); };
+  const unlock = () => { locked = false; if (window.GA_LENIS) GA_LENIS.start(); };
+  const stopScroll = e => { if (locked) e.preventDefault(); };
+  addEventListener('wheel', stopScroll, { passive: false }); addEventListener('touchmove', stopScroll, { passive: false });
+  addEventListener('keydown', e => { if (locked && [' ', 'PageDown', 'PageUp', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); });
   const unhide = () => { if (hid) { hid.style.visibility = ''; hid = null; } };
   const reach = (x, y) => Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 4;
+  const tileOf = n => (n && n.querySelector ? (n.querySelector('.im') || n) : null);
+  const getDisc = () => disc || (disc = document.body.appendChild(el('div', 'disc')));
+  const preload = src => new Promise(res => { const m = new Image(); m.src = src; const t = setTimeout(res, 1800); (m.decode ? m.decode() : Promise.reject()).then(() => { clearTimeout(t); res(); }, () => { clearTimeout(t); res(); }); });
+  const makeDrop = (r, img, radius) => { const d = el('div', 'drop'); d.setAttribute('aria-hidden', 'true'); d.style.cssText = `width:${r.width}px;height:${r.height}px;border-radius:${radius};background-image:url("${esc(img)}")`; document.body.append(d); gsap.set(d, { x: r.left, y: r.top }); return d; };
   const open = (list, i, from) => {
     if (busy) return;
     set = list; idx = i; view = 'tile'; opener = from;
-    const im = from && from.querySelector ? (from.querySelector('.im') || from) : null, r = im ? im.getBoundingClientRect() : null;
-    const reveal = () => { lb.hidden = false; document.documentElement.style.overflow = 'hidden'; show(); $('#lbClose').focus({ preventScroll: true }); };
-    if (!window.gsap || calm || !r || !r.width) { reveal(); return; }
-    busy = true;
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const d = el('div', 'drop'); d.setAttribute('aria-hidden', 'true');
-    d.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(im).borderRadius};background-image:url("${esc(list[i].img)}")`;
-    document.body.append(d);
-    unhide(); im.style.visibility = 'hidden'; hid = im; /* the real tile is what shrinks: hide it the moment the copy takes over */
-    const fin = () => { d.remove(); gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; };
-    /* squeeze the tile into a tiny drop where it sits, then grow that drop over the whole page */
-    gsap.timeline({ onComplete: fin })
-      .to(d, { width: 14, height: 14, left: cx - 7, top: cy - 7, borderRadius: '50%', duration: .55, ease: 'power3.inOut' })
+    const im = tileOf(from), r = im ? im.getBoundingClientRect() : null;
+    const reveal = () => { lb.hidden = false; show(); };
+    if (!window.gsap || calm || !r || !r.width) { reveal(); lock(); $('#lbClose').focus({ preventScroll: true }); return; }
+    busy = true; lock();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, src = list[i].img, ready = preload(src);
+    const d = makeDrop(r, src, getComputedStyle(im).borderRadius);
+    unhide(); im.style.visibility = 'hidden'; hid = im;               /* the real tile is what shrinks */
+    gsap.set(lb, { opacity: 0, pointerEvents: 'none' }); gsap.set(lb.children, { opacity: 0 });
+    reveal();                                                          /* viewer is laid out underneath, invisible */
+    const dsc = getDisc(); gsap.set(dsc, { display: 'none', clipPath: `circle(8px at ${cx}px ${cy}px)` });
+    const fin = () => { d.remove(); gsap.set(dsc, { display: 'none' }); gsap.set([lb, ...lb.children], { clearProps: 'opacity,pointerEvents' }); busy = false; };
+    const tl = gsap.timeline({ onComplete: fin });
+    tl.to(d, { width: 14, height: 14, x: cx - 7, y: cy - 7, borderRadius: '50%', duration: .55, ease: 'power3.inOut' })
       .to(d, { scale: 1.35, duration: .12, ease: 'power1.out' })
-      .add(() => { gsap.set(lb, { clipPath: `circle(8px at ${cx}px ${cy}px)` }); gsap.set(lb.children, { opacity: 0 }); reveal(); })
-      .to(lb, { clipPath: `circle(${reach(cx, cy)}px at ${cx}px ${cy}px)`, duration: .9, ease: 'power3.inOut' })
-      .to(d, { opacity: 0, duration: .15 }, '<.1')
-      .to(lb.children, { opacity: 1, duration: .45, ease: 'power2.out' }, '-=.4');
+      .add(() => { tl.pause(); ready.then(() => tl.resume()); })        /* wait for the decoded image, never mid-bloom */
+      .set(dsc, { display: 'block' })
+      .to(dsc, { clipPath: `circle(${reach(cx, cy)}px at ${cx}px ${cy}px)`, duration: .8, ease: 'power3.inOut' })
+      .to(d, { opacity: 0, duration: .1 }, '<.04')
+      .add(() => { gsap.set(lb, { opacity: 1, pointerEvents: 'auto' }); $('#lbClose').focus({ preventScroll: true }); })
+      .set(dsc, { display: 'none' })                                    /* viewer has the same colour: seamless */
+      .to(lb.children, { opacity: 1, duration: .4, ease: 'power2.out' });
   };
   const close = () => {
     if (busy) return;
-    const done = () => { unhide(); lb.hidden = true; document.documentElement.style.overflow = ''; lbImg.removeAttribute('src'); window.gsap && gsap.set([lb, ...lb.children], { clearProps: 'clipPath,opacity' }); busy = false; if (opener) opener.focus({ preventScroll: true }); };
-    const im = opener && opener.querySelector ? (opener.querySelector('.im') || opener) : null, r = im ? im.getBoundingClientRect() : null;
-    if (!window.gsap || calm || !r) { done(); return; }
+    const im = tileOf(opener), r = im ? im.getBoundingClientRect() : null;
+    const clean = () => { lb.hidden = true; unlock(); lbImg.removeAttribute('src'); if (window.gsap) gsap.set([lb, ...lb.children], { clearProps: 'opacity,pointerEvents' }); };
+    if (!window.gsap || calm || !r || !r.width) { clean(); unhide(); if (opener) opener.focus({ preventScroll: true }); return; }
     busy = true;
     const cx = Math.max(0, Math.min(innerWidth, r.left + r.width / 2)), cy = Math.max(0, Math.min(innerHeight, r.top + r.height / 2));
-    unhide();
-    gsap.timeline({ onComplete: done })
-      .to(lb.children, { opacity: 0, duration: .2 })
-      .to(lb, { clipPath: `circle(0px at ${cx}px ${cy}px)`, duration: .6, ease: 'power3.inOut' }, '<.05');
+    const pic = (opener.querySelector('img') || {}).currentSrc || (set[idx] && set[idx].img);
+    const dsc = getDisc(), d = makeDrop(r, pic, '50%');
+    gsap.set(d, { width: 14, height: 14, x: cx - 7, y: cy - 7, autoAlpha: 0 });
+    const tl = gsap.timeline({ onComplete: () => { d.remove(); unhide(); gsap.set(dsc, { display: 'none' }); busy = false; if (opener) opener.focus({ preventScroll: true }); } });
+    tl.to(lb.children, { opacity: 0, duration: .18 })
+      .add(() => { gsap.set(dsc, { display: 'block', clipPath: `circle(${reach(cx, cy)}px at ${cx}px ${cy}px)` }); clean(); })
+      .to(dsc, { clipPath: `circle(7px at ${cx}px ${cy}px)`, duration: .6, ease: 'power3.inOut' })
+      .set(d, { autoAlpha: 1 }).set(dsc, { display: 'none' })
+      .to(d, { width: r.width, height: r.height, x: r.left, y: r.top, borderRadius: getComputedStyle(im).borderRadius, duration: .5, ease: 'power3.out' });
   };
   const step = d => { idx = (idx + d + set.length) % set.length; view = 'tile'; show(); };
   lb.setAttribute('data-lenis-prevent', '');

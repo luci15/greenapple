@@ -157,3 +157,4 @@
 - 2026-12-20 chip counts vertically centred (inline-flex, no sup offset); local commit only.
 - 2026-12-20 swatch viewer: tile squeezes into a tiny drop in place, bloom from that point; close reverses. Local commit only.
 - 2026-12-20 swatch animation: real tile now hides and squeezes (no visible duplicate); tested 4 galleries x 3 widths. Local commit only.
+- 2026-12-20 swatch viewer smoothness + CLS: preload/decode, solid disc bloom, Lenis-based scroll lock. CLS 0.098 -> 0, worst frame 1016ms -> 17ms. Local commit only.
