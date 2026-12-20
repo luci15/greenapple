@@ -330,6 +330,7 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|curl|wg
 function trackVisit(req, res, pagePath) {
   if (req.method !== 'GET' || !req.headers['user-agent'] || BOT.test(req.headers['user-agent'])) return;
   if (/prefetch|prerender/i.test(req.headers['sec-purpose'] || req.headers.purpose || '')) return;
+  if (/[?&]adminpreview=1\b/.test(req.url)) return;          // the admin's page preview is not a visit
   if (verify(cookie(req, 'ga_sid'))) return;                 // the admin's own visits are left out
   if (visits.length >= VISIT_MAX || limited('vis:' + ipOf(req), 300, 3600 * 1000)) return; // a flood can't fill the disk or skew the stats
   let vid = cookie(req, 'ga_v');

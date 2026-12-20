@@ -157,3 +157,10 @@
 ## Viewer open timing ≈1.1s (2026-12-20)
 - Open timeline: shrink .32s → dot hold .08s → bloom .4s (power2.inOut) → content fade .18s; picture .38s / details .34s (stagger .04, delay .03). Measured: dot ≈0.25–0.39s, bloom 0.39–0.77s, animation end ≈0.98s, content settled ≈1.1s.
 - The big image is preloaded/decoded on pointerenter/pointerdown/focus (`arm()` + `pcache` in products.js) so the click never waits on it. NB: the drop element is removed at the END of the timeline (not after the bloom) — measure that when timing.
+
+## Admin previews: testimonials + pages (2026-12-20)
+- Testimonials: the Add/Edit drawer is now wide with a **Live preview** column (admin.js `testimonialPreview` / `sitePreview`). It renders the site's real markup in an iframe (`srcdoc`, loads /styles.css + /about.css) for the **Home page** quote slider and the **About page** card, with Desktop/Phone switch and a Full size modal. Updates as you type; nothing is saved until Save. About cards exist only for the 4 fixed ids (t-jayendra/sunil/saurabh/vivek → vc1..vc4); other clients show a note that only the Home slider uses them.
+- Pages: Page editor has **Preview changes** (header + save bar). `pagePreview` opens a modal with the REAL page (`<url>?adminpreview=1`) in an iframe, applies the unsaved `[data-copy]` text, outlines changed blocks, Desktop/Tablet/Phone switch, "Keep editing" / "Save & publish". Nothing is saved by previewing.
+- `layer()` now takes an optional class (`wide` drawer, `pvbig` modal). Admin CSP (`default-src 'self'`) blocks inline scripts in the iframe, so previews are patched from the parent (same-origin) — don't add scripts to the srcdoc.
+- server.js `trackVisit` ignores `?adminpreview=1` (takes effect after the next server restart).
+- Pitfall: a 1200px iframe inside a grid/modal widens an `auto` track → use `minmax(0,1fr)` + `min-width:0`.

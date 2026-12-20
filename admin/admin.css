@@ -301,3 +301,34 @@ button.tag{cursor:pointer}
 }
 @media(max-width:560px){.g3,.g4{grid-template-columns:1fr}.row2{grid-template-columns:1fr}.stats-row{grid-template-columns:1fr 100px 70px}.search{max-width:none;min-width:100%}.dl{grid-template-columns:1fr}.tok{grid-template-columns:1fr auto auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- live previews (testimonials, pages) ---------- */
+.drawer.wide{width:min(1120px,calc(100vw - 28px))}
+.split{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:26px;align-items:start}
+.pvcol{position:sticky;top:0}
+.pvwrap{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:14px;overflow:hidden}
+.pvhead{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--forest)}
+.pvhead svg{width:18px;height:18px;flex:none}
+.pvhead span{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.pvhead small{color:var(--mute);font-size:12px;margin-left:auto;text-align:right}
+.pvbar,.pvtool{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pvbar>b{font-weight:500}
+.pvbar .btn{margin-left:auto}
+.pvseg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--paper2)}
+.pvseg button{padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--body);transition:background .25s,color .25s}
+.pvseg button.on{background:var(--deep);color:#fff}
+.pvseg button:not(.on):hover{background:#fff}
+.pvstage{position:relative;overflow:hidden;border-radius:14px;background:#F3F1EA;border:1px solid var(--line)}
+.pvframe{display:block;border:0;background:#F3F1EA;max-width:none}
+.pvnote{margin:10px 2px 0;font-size:12.5px;color:var(--mute)}
+.pvtool .pvmsg{flex:1;min-width:200px;font-size:12.5px;color:var(--mute)}
+.pvpage{height:calc(100vh - 230px);min-height:320px;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:#F3F1EA}
+.pvpage.narrow{background:#E9E7DF}
+.pvpage.narrow .pvframe{box-shadow:0 0 0 1px var(--line)}
+.modal.pvbig>div{width:min(1360px,100%)}
+.modal.pvpagebig>div{height:calc(100vh - 32px)}
+.split>*,.pvwrap,.pvstage{min-width:0}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.pvcol{position:static}}
+.modal.pvbig{grid-template-columns:minmax(0,1fr)}
+.modal.pvbig>div{min-width:0;margin:0 auto}
+.modal.pvbig .body{min-width:0}

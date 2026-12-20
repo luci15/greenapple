@@ -70,13 +70,13 @@
 
   /* ---------------------------------------------------- drawer / modal */
   const closers = [];
-  function layer(kind, title, body, footer) {
+  function layer(kind, title, body, footer, cls) {
     if (kind === 'drawer') closeAll();
     const scrim = h('div', { class: 'scrim', onclick: () => close() });
     const head = h('header', {}, h('h2', {}, title), iconBtn('x', 'Close', () => close()));
     const box = kind === 'drawer'
-      ? h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, head, h('div', { class: 'body' }, body), footer && h('footer', {}, footer))
-      : h('div', { class: 'modal', onclick: (e) => { if (e.target.classList.contains('modal')) close(); } }, h('div', { role: 'dialog', 'aria-modal': 'true' }, head, h('div', { class: 'body' }, body)));
+      ? h('aside', { class: 'drawer' + (cls ? ' ' + cls : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, head, h('div', { class: 'body' }, body), footer && h('footer', {}, footer))
+      : h('div', { class: 'modal' + (cls ? ' ' + cls : ''), onclick: (e) => { if (e.target.classList.contains('modal')) close(); } }, h('div', { role: 'dialog', 'aria-modal': 'true' }, head, h('div', { class: 'body' }, body)));
     if (kind === 'modal') scrim.style.zIndex = 95;
     document.body.append(scrim, box);
     const panel = kind === 'drawer' ? box : box.firstChild;
@@ -95,7 +95,8 @@
   }
   const closeLayer = () => { const c = closers[closers.length - 1]; c && c(); };
   const closeAll = () => { while (closers.length) closers[closers.length - 1](); };
-  const drawer = (t, b, f) => layer('drawer', t, b, f);
+  const drawer = (t, b, f, c) => layer('drawer', t, b, f, c);
+  const modal = (t, b, c) => layer('modal', t, b, null, c);
   const confirmDel = (what) => confirm(`Delete ${what}? This can't be undone.`);
 
   /* ------------------------------------------------------ form pieces */
@@ -237,10 +238,37 @@
           h('td', { class: 'r' }, h('div', { style: 'display:inline-flex;gap:8px' }, h('a', { class: 'btn sm', href: p.url, target: '_blank', rel: 'noopener' }, 'View'), h('a', { class: 'btn sm pri', href: '#/pages/' + p.id }, 'Edit')))))))),
       h('p', { style: 'margin-top:16px;color:var(--mute)' }, 'Images, products, projects and client quotes have their own sections in the sidebar.'));
   }
+
+  /* Full-page preview of the real website page with the unsaved text applied. Nothing is saved here. */
+  function pagePreview(pg, inputs, savebtn) {
+    let dev = 'desktop', first = true; const W = { desktop: 1280, tablet: 820, phone: 390 };
+    const frame = h('iframe', { class: 'pvframe', title: pg.title + ' page preview', src: pg.url + (pg.url.includes('?') ? '&' : '?') + 'adminpreview=1' });
+    const stage = h('div', { class: 'pvpage' }, frame), msg = h('span', { class: 'pvmsg' }, 'Loading the page…');
+    const fit = () => { const w = W[dev], sc = Math.min(1, stage.clientWidth / w); frame.style.cssText = 'width:' + w + 'px;height:' + (stage.clientHeight / sc) + 'px;transform:scale(' + sc + ');transform-origin:0 0'; stage.classList.toggle('narrow', dev !== 'desktop'); };
+    const apply = () => {
+      const d = frame.contentDocument; if (!d || !d.body) return; let n = 0, firstEl = null;
+      pg.fields.forEach((f) => { const v = inputs[f.key].value; d.querySelectorAll('[data-copy="' + f.key + '"]').forEach((el) => {
+        if (v && el.textContent !== v) el.textContent = v;
+        if (v !== f.value) { n++; el.style.outline = '2px dashed #A8CF45'; el.style.outlineOffset = '6px'; firstEl = firstEl || el; } }); });
+      msg.textContent = n ? n + ' changed text block' + (n > 1 ? 's' : '') + ' outlined in green. Nothing is saved yet.' : 'No text changes yet. This is the page as it is live now.';
+      if (first && firstEl) { first = false; firstEl.scrollIntoView({ block: 'center' }); }
+    };
+    frame.addEventListener('load', () => {
+      const d = frame.contentDocument; if (!d) return;
+      d.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a')) e.preventDefault(); }, true);
+      fit(); apply(); setTimeout(apply, 1200); setTimeout(apply, 2800);
+    });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+    const seg = h('div', { class: 'pvseg' }, [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', 'Phone']].map(([k, l]) => h('button', { type: 'button', class: k === dev ? 'on' : '', onclick: (e) => { dev = k; [...e.currentTarget.parentNode.children].forEach((b) => b.classList.toggle('on', b === e.currentTarget)); fit(); } }, l)));
+    const save = h('button', { class: 'btn lime', type: 'button', disabled: savebtn.disabled, onclick: () => { closeLayer(); savebtn.click(); } }, 'Save & publish');
+    modal('Preview — ' + pg.title + ' page', h('div', {}, h('div', { class: 'pvtool' }, seg, msg, h('button', { class: 'btn', type: 'button', onclick: closeLayer }, 'Keep editing'), save), stage), 'pvbig pvpagebig');
+    requestAnimationFrame(fit);
+  }
   async function pageEditor(id) {
     const pg = await api('/pages/' + id);
     const dirty = { v: false };
     const savebtn = h('button', { class: 'btn lime', type: 'button', disabled: true }, 'Save changes');
+    const previewBtn = h('button', { class: 'btn', type: 'button', onclick: () => pagePreview(pg, inputs, savebtn) }, icon('eye'), 'Preview changes');
     const mark = () => { dirty.v = true; savebtn.disabled = false; };
     const inputs = {};
     const fieldsEls = pg.fields.map((f) => {
@@ -261,16 +289,76 @@
     });
     addEventListener('beforeunload', (e) => { if (dirty.v) { e.preventDefault(); e.returnValue = ''; } }, { once: true });
     return h('div', {}, pageHead('Editing page', [pg.title + ' page'], 'Change the text shown on the page, then save. Use “Reset to original” to bring back the first version.',
-      [h('a', { class: 'btn', href: pg.url, target: '_blank', rel: 'noopener' }, icon('ext'), 'View page')], h('a', { class: 'back', href: '#/pages' }, icon('back'), 'All pages')),
+      [h('button', { class: 'btn', type: 'button', onclick: () => pagePreview(pg, inputs, savebtn) }, icon('eye'), 'Preview changes'), h('a', { class: 'btn', href: pg.url, target: '_blank', rel: 'noopener' }, icon('ext'), 'View page')], h('a', { class: 'back', href: '#/pages' }, icon('back'), 'All pages')),
       h('div', { class: 'grid g2' },
         h('div', { class: 'card' }, h('h2', {}, 'Page text'), h('p', { class: 'sub' }, 'Headlines and images stay as designed; these are the text blocks you can change.'), fieldsEls),
         h('div', {}, h('div', { class: 'card' }, h('h2', {}, 'Search appearance'), h('p', { class: 'sub' }, 'How this page looks on Google.'),
           h('div', { class: 'serp' }, h('div', { class: 'u' }, 'greenapple.ltd › ' + (pg.url === '/' ? 'home' : pg.url.slice(1))), sTitle, sDesc),
           field('Page title', title), field('Description', desc, 'Around 150 characters works best.')))),
-      h('div', { class: 'savebar' }, h('small', {}, 'Every save keeps a backup you can undo from the dashboard.'), savebtn));
+      h('div', { class: 'savebar' }, h('small', {}, 'Every save keeps a backup you can undo from the dashboard.'), h('div', { style: 'display:flex;gap:10px;align-items:center' }, previewBtn, savebtn)));
   }
 
   /* ------------------------------------------------------ collections */
+
+  /* ------------------------------------------------------ live previews */
+  const hx = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const SLOT = { 't-jayendra': 1, 't-sunil': 2, 't-saurabh': 3, 't-vivek': 4 };
+  const PV_HEAD = '<meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/about.css"><style>html,body{margin:0;overflow:hidden!important;background:#F3F1EA}body{padding:16px}.voices{margin:0!important}.who button{cursor:default}.ph0{opacity:.45}</style>';
+  const ph = (v, d) => v ? hx(v) : '<span class="ph0">' + d + '</span>';
+  const imgOf = (t) => t.photo ? '<img src="/' + hx(String(t.photo).replace(/^\//, '')) + '" alt="">' : '';
+  /* the same markup the website uses, so the real stylesheets draw it */
+  function homeVoices(t, others) {
+    const all = others.slice(); all.splice(Math.min(t._at, all.length), 0, t);
+    const tabs = all.slice(0, 4).map((x) => '<button type="button"' + (x === t ? ' class="on"' : '') + '><b>' + ph(x.name, 'Client name') + '</b><span>' + hx(x.firm) + '</span></button>').join('');
+    return '<section class="voices on-dark"><div class="wrap"><span class="eyebrow">Client experiences</span><div class="q" style="min-height:0"><blockquote>“' + (t.quote ? hx(t.quote) : '<span class="ph0">Your quote appears here…</span>') + '”</blockquote></div><div class="who">' + tabs + '</div></div></section>';
+  }
+  function aboutCard(t) {
+    const n = SLOT[t.id], f = '<footer><b>' + ph(t.name, 'Client name') + '</b><span>' + hx(t.role) + '</span><span>' + hx(t.firm) + '</span></footer>', q = '<q>' + ph(t.quote, 'Your quote appears here…') + '</q>', im = imgOf(t);
+    const card = { 1: '<article class="vc vc1"><div class="av">' + im + '</div>' + q + f + '</article>',
+      2: '<article class="vc vc2"><div class="tx"><i class="qm">&ldquo;</i>' + q + f + '</div><div class="ph">' + im + '</div></article>',
+      3: '<article class="vc vc3"><div class="av">' + im + '</div><div class="tx">' + q + f + '</div><i class="qm big">&rdquo;</i></article>',
+      4: '<article class="vc vc4"><div class="bub">' + q + '</div><div class="who2"><div class="av">' + im + '</div>' + f + '</div></article>' }[n];
+    const cols = { 1: 'grid-template-columns:minmax(0,5fr) 7fr', 2: '', 3: '', 4: '' };
+    return '<section class="vx"><div class="vx-panel" style="grid-template-columns:1fr;padding:clamp(16px,3vw,48px)"><div style="grid-column:1;max-width:' + (n === 3 || n === 1 ? '760px' : '620px') + ';width:100%;margin:' + (n === 1 ? '36px auto 0' : '0 auto') + '">' + card.replace(/class="vc (vc\d)"/, 'class="vc $1" style="grid-column:1;margin:0"') + '</div></div></section>';
+  }
+  /* A site preview inside an iframe. `views` = [{ key, label, html(state), note(state) }]. Updates as you type, never saves. */
+  function sitePreview(state, views, o = {}) {
+    let view = views[0].key, dev = innerWidth < 700 ? 'phone' : 'desktop';
+    const W = { desktop: o.wide || 1200, phone: 390 };
+    const frame = h('iframe', { class: 'pvframe', title: 'Preview', tabindex: '-1', srcdoc: '<!doctype html><html><head>' + PV_HEAD + '</head><body></body></html>' });
+    const stage = h('div', { class: 'pvstage' }, frame), note = h('p', { class: 'pvnote' });
+    const seg = (items, cur, set) => h('div', { class: 'pvseg' }, items.map(([k, l]) => h('button', { type: 'button', class: k === cur() ? 'on' : '', onclick: (e) => { set(k); [...e.currentTarget.parentNode.children].forEach((b) => b.classList.toggle('on', b === e.currentTarget)); update(); } }, l)));
+    const bar = h('div', { class: 'pvbar' }, views.length > 1 ? seg(views.map((v) => [v.key, v.label]), () => view, (k) => { view = k; }) : h('b', {}, views[0].label),
+      seg([['desktop', 'Desktop'], ['phone', 'Phone']], () => dev, (k) => { dev = k; }), o.expand ? h('button', { type: 'button', class: 'btn sm', onclick: o.expand }, icon('ext'), 'Full size') : null);
+    const fit = () => {
+      const d = frame.contentDocument; if (!d || !d.body) return;
+      const w = W[dev], avail = Math.max(240, stage.clientWidth), sc = Math.min(1, avail / w), hh = Math.max(60, d.body.scrollHeight);
+      frame.style.cssText = 'width:' + w + 'px;height:' + hh + 'px;transform:scale(' + sc + ');transform-origin:0 0'; stage.style.height = Math.ceil(hh * sc) + 'px';
+    };
+    function update() {
+      const d = frame.contentDocument; if (!d || !d.body) return;
+      const st = state(), v = views.find((x) => x.key === view);
+      d.body.innerHTML = v.html(st); const n = v.note && v.note(st); note.textContent = n || ''; note.style.display = n ? '' : 'none';
+      fit(); setTimeout(fit, 120);
+    }
+    frame.addEventListener('load', update);
+    if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(stage);
+    return { el: h('div', { class: 'pv' }, bar, stage, note), update };
+  }
+  function testimonialPreview(state, ctx) {
+    const items = (ctx && ctx.items) || [];
+    const at = (id) => { const i = items.findIndex((x) => x.id === id); return i < 0 ? items.length : i; };
+    const mk = (big) => sitePreview(() => state(), [
+      { key: 'home', label: 'Home page', html: (t) => homeVoices({ ...t, _at: at(t.id) }, items.filter((x) => x.published && x.id !== t.id)),
+        note: (t) => (t.published ? '' : 'Hidden: this quote will not appear until “Published on the website” is on.') },
+      { key: 'about', label: 'About page', html: (t) => (SLOT[t.id] ? aboutCard(t) : '<p style="font:300 15px Jost,sans-serif;color:#46504A;padding:30px 10px;text-align:center">This client is not one of the four fixed cards on the About page, so it only appears in the Home page quote slider.</p>'),
+        note: (t) => (SLOT[t.id] ? 'This is how the client’s own card on the About page will look.' : '') }
+    ], { wide: big ? 1280 : 1100, expand: big ? null : () => modal('Preview — not saved yet', full.el, 'pvbig') });
+    const small = mk(false), full = mk(true);
+    return { el: h('div', { class: 'pvwrap' }, h('div', { class: 'pvhead' }, icon('eye'), h('span', {}, 'Live preview'), h('small', {}, 'Updates as you type · nothing is saved until you press Save')), small.el),
+      update: () => { small.update(); full.update(); } };
+  }
+
   async function collection(cfg) {
     let items = await api('/' + cfg.key), filter = 'all', q = '';
     const card = h('div', { class: 'card' }), bar = h('div', { class: 'toolbar' });
@@ -295,13 +383,14 @@
     };
     function edit(it) {
       const isNew = !it; const cur = { ...cfg.blank, ...(it || {}) };
-      const { nodes, read } = cfg.form(cur);
+      const { nodes, read, preview } = cfg.form(cur, { items, isNew });
       const save = h('button', { class: 'btn lime', type: 'button', onclick: guard(async () => {
         const body = read();
         if (isNew) items.push(await api('/' + cfg.key, { method: 'POST', body })); else Object.assign(it, await api(`/${cfg.key}/${it.id}`, { method: 'PUT', body }));
         toast(isNew ? 'Added' : 'Saved'); closeLayer(); draw();
       }) }, isNew ? 'Add' : 'Save changes');
-      drawer(isNew ? 'Add ' + cfg.one : 'Edit ' + cfg.one, h('form', { onsubmit: (e) => { e.preventDefault(); save.click(); } }, nodes), [h('button', { class: 'btn', type: 'button', onclick: closeLayer }, 'Cancel'), save]);
+      const formEl = h('form', { onsubmit: (e) => { e.preventDefault(); save.click(); } }, nodes);
+      drawer(isNew ? 'Add ' + cfg.one : 'Edit ' + cfg.one, preview ? h('div', { class: 'split' }, formEl, h('div', { class: 'pvcol' }, preview)) : formEl, [h('button', { class: 'btn', type: 'button', onclick: closeLayer }, 'Cancel'), save], preview ? 'wide' : '');
     }
     draw();
     return h('div', {}, pageHead(cfg.kick, cfg.title, cfg.sub, h('button', { class: 'btn pri', type: 'button', onclick: () => edit() }, icon('plus'), 'Add ' + cfg.one)), bar, card);
@@ -340,10 +429,14 @@
     header: h('div', { class: 'li ts hd' }, h('span'), h('span', {}, 'Client'), h('span', { class: 'q' }, 'Quote'), h('span', {}, 'Status'), h('span')),
     row: (it, toggle) => [h('img', { class: 'thumb round', src: it.photo ? '/' + it.photo : '', alt: '', loading: 'lazy' }), h('div', { class: 't' }, h('b', {}, it.name), h('span', {}, [it.role, it.firm].filter(Boolean).join(' · '))),
       h('span', { class: 'm q' }, it.quote), onoff(it, 'published', toggle)],
-    form(c) {
+    form(c, ctx) {
       let photo = c.photo; const name = text(c.name, { max: 80, req: true }), role = text(c.role, { max: 80 }), firm = text(c.firm, { max: 120 }), quote = area(c.quote, { max: 600, rows: 5 }), pub = sw('Published on the website', c.published);
-      return { nodes: [field('Name', name), h('div', { class: 'row2' }, field('Role', role), field('Firm', firm)), field('Quote', quote), field('Photo', picker(photo, (p) => { photo = p; }, true)), pub],
-        read: () => ({ name: name.value, role: role.value, firm: firm.value, quote: quote.value, photo, published: pub.input.checked }) };
+      const picked = picker(photo, (p) => { photo = p; pv.update(); }, true);
+      const state = () => ({ id: c.id, name: name.value, role: role.value, firm: firm.value, quote: quote.value, photo, published: pub.input.checked });
+      const pv = testimonialPreview(state, ctx);
+      [name, role, firm, quote].forEach((el) => el.addEventListener('input', pv.update)); pub.input.addEventListener('change', pv.update);
+      return { nodes: [field('Name', name), h('div', { class: 'row2' }, field('Role', role), field('Firm', firm)), field('Quote', quote, 'Shown in quotation marks on the site.'), field('Photo', picked), pub],
+        preview: pv.el, read: () => ({ name: name.value, role: role.value, firm: firm.value, quote: quote.value, photo, published: pub.input.checked }) };
     }
   };
 
