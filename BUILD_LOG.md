@@ -163,3 +163,4 @@
 - 2026-12-20 navbar glass rework: scroll-driven --p transition, richer glass at top, gliding active indicator (navfx.js on all pages), phone two-row→fold. Verified desktop+phone scroll sequence and inner pages. Local commit.
 - 2026-12-20 home products: added themed View more button (links to products.html) + shown-count note. Checked desktop, narrow width, click destination. Local commit.
 - 2026-12-20 View more row: phone redesign (centred compact pill, progress bar, no double divider). Checked 375, 320, desktop. Local commit.
+- 2026-12-20 phone nav morph: pill compresses with scroll from full-width glass row to small static deep-green pill (scroll-driven, no layout jump); 320px fit fix. Verified 375/320 sequences, About page. Local commit.

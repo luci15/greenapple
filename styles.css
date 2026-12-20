@@ -51,17 +51,35 @@ em,.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400
 @media(max-width:760px){
   .pill{padding:4px}
   .pill a{padding:8px 14px}
-  /* phone: at the top the whole menu shows on a second row; once scrolled it folds to the current page + Contact beside the logo */
-  .nav{top:0;padding-top:10px;padding-bottom:10px;flex-wrap:wrap;row-gap:10px;
+  .nav{top:0;padding-top:10px;padding-bottom:10px;
     background:rgba(243,241,234,calc(.94*var(--p)));backdrop-filter:blur(calc(14px*var(--p)));-webkit-backdrop-filter:blur(calc(14px*var(--p)));
     border-bottom:1px solid rgba(17,26,21,calc(.13*var(--p)))}
-  .nav:not(.solid) .pill{order:3;flex:0 0 100%;justify-content:space-between;animation:pillIn .55s var(--out) both}
-  .nav:not(.solid) .pill a{flex:1 1 auto;text-align:center;padding:9px 4px;font-size:10px;letter-spacing:.05em}
-  .nav.solid{flex-wrap:nowrap;row-gap:0}
-  .nav.solid .pill{animation:pillIn .55s var(--out) both;box-shadow:none}
-  .nav.solid .pill a:not(.on):not(.keep){display:none}
-  .pill{background:rgba(255,255,255,calc(.14*(1 - var(--p))))}
   .logo{height:34px;width:122px}
+  .nav.solid .pill a:not(.on):not(.keep){display:none}
+  /* phone pill colour: frosted glass at the top → one static deep-green pill with a lime marker */
+  .pill{color:#fff;background:color-mix(in srgb,var(--deep) calc(var(--p)*100%),rgba(255,255,255,.14));
+    border-color:color-mix(in srgb,var(--deep) calc(var(--p)*100%),rgba(255,255,255,.34))}
+  .pill .ind{background:color-mix(in srgb,var(--lime) calc(var(--p)*100%),#fff);box-shadow:none}
+  .pill a.on,.pill a.on:hover,.nav.solid .pill a.on{color:var(--ink);background:none}
+  .pill a:hover,.nav.solid .pill a:hover{background:rgba(255,255,255,.1)}
+  .about-page header.nav.solid .pill{background:var(--deep)}
+
+  /* home: the pill is scroll-driven. --p 0 = full-width second row, 1 = small pill beside the logo */
+  .nav.morph{--np:calc(var(--gut) + var(--in));display:flex;align-items:flex-start;padding:0 var(--np);height:calc(111.5px - 48.5px*var(--p))}
+  .nav.morph .logo{margin-top:14.5px}
+  .nav.morph .pill{position:absolute;right:var(--np);top:calc(58.5px - 48.5px*var(--p));height:43px;box-sizing:border-box;overflow:hidden;justify-content:space-between;gap:0;padding:4px;
+    width:calc((100% - 2*var(--np))*(1 - var(--p)) + var(--w1,176px)*var(--p))}
+  .nav.morph .pill a{flex:1 1 auto;text-align:center;white-space:nowrap;padding:0 calc(4px + 10px*var(--p));line-height:33px;margin:0 calc(1px*var(--p));
+    font-size:calc(10px + 1px*var(--p));letter-spacing:calc(.05em + .03em*var(--p))}
+  .nav.morph .pill a:not(.on):not(.keep){display:block;overflow:hidden;max-width:calc(110px*(1 - var(--p)));margin:0;padding-left:calc(4px*(1 - var(--p)));padding-right:calc(4px*(1 - var(--p)));opacity:clamp(0,calc(1 - var(--p)*1.7),1)}
+}
+
+@media(max-width:360px){
+  .logo{height:28px;width:100px}
+  .pill a{padding:8px 10px}
+  .nav.morph .logo{margin-top:17.5px}
+  .nav.morph .pill a{padding:0 calc(4px + 6px*var(--p))}
+  .nav.morph .pill a:not(.on):not(.keep){padding-left:calc(4px*(1 - var(--p)));padding-right:calc(4px*(1 - var(--p)))}
 }
 
 /* ---------- hero (Flowform style) ---------- */

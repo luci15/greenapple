@@ -135,3 +135,10 @@
 ## Home "View more" (2026-12-20)
 - Under the home products list/preview (`#products`): a row with "N of 18 categories shown" (N = featured count, set in main.js from `P.length`) and a lime pill "View more" with an ink arrow chip → `products.html`. Hover/focus: pill turns ink, chip turns lime, arrow slides through. Stacks full-width on phones (≤560px). Styles: `.pmore/.pm-note/.pm-btn` at end of styles.css.
 - Phone (≤560px): centred stack — note + thin progress bar (fill = featured/18, `--f` set in main.js), then a compact 250px-min pill; no extra divider. Desktop keeps note left, pill right.
+
+## Phone nav morph (2026-12-20)
+- Home, ≤760px: `<header class="nav morph">`. The pill's width, position, link sizes and colour are all functions of `--p` (scroll-driven in main.js), so it continuously compresses from the full-width second row (glass) into a small pill beside the logo (Home/current page + Contact) and ends as a static deep-green pill (`--deep`) with a lime marker; hidden links collapse via max-width/opacity (no display jump). Nav strip height/background fade with `--p` too.
+- `--w1` (folded pill width) is measured in navfx.js from an offscreen copy in a `.nav.solid` header (re-measured when `.on` changes/resize/fonts), so the morph ends exactly on the real folded size. Default 176px in CSS.
+- Same green pill colour applies to all phone pages (inner pages start folded at p=1); `.about-page header.nav.solid .pill` overrides about.css's transparent pill.
+- ≤360px: logo 100×28, tighter link padding, so pill never touches the logo at 320px.
+- Gotcha: when replacing a CSS block by index, `'}\n'` matched a rule's own brace and left a stray `}` that swallowed `.fhero` (height 0). Always check brace balance. Also: a hidden Browser pane pauses rAF, so ScrollTrigger/p values lag in tests — show the preview pane before measuring.
