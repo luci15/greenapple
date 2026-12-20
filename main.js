@@ -216,6 +216,7 @@
   };
   setProd(0);
   const shown = document.getElementById('pmShown'); if (shown) shown.textContent = P.length;
+  const pbar = document.getElementById('pmBar'); if (pbar) pbar.style.setProperty('--f', Math.min(1, P.length / 18).toFixed(3));
   lis.forEach((l, i) => {
     if (!touch) l.addEventListener('mouseenter', () => setProd(i));
     l.addEventListener('click', () => setProd(i));

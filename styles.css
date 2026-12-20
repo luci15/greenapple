@@ -231,7 +231,10 @@ footer img{height:clamp(28px,1.6vw + 14px,44px);width:auto}
 /* ---------- "View more" under the home products list ---------- */
 .pmore{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:clamp(28px,5vh,48px);padding-top:clamp(18px,3vh,26px);border-top:1px solid var(--line)}
 .pm-note{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;color:var(--mute)}
+.pm-note{display:grid;gap:10px}
 .pm-note b{font-weight:500;color:var(--ink)}
+.pm-bar{display:block;width:min(150px,100%);height:3px;border-radius:3px;background:rgba(17,26,21,.12);overflow:hidden}
+.pm-bar i{display:block;height:100%;width:calc(var(--f,.33)*100%);background:var(--forest);border-radius:3px}
 .pm-btn{display:inline-flex;align-items:center;gap:18px;padding:6px 6px 6px 28px;border-radius:999px;background:var(--lime);color:var(--ink);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;transition:background .5s var(--out),color .5s var(--out),transform .5s var(--out)}
 .pm-btn i{position:relative;display:block;width:46px;height:46px;border-radius:50%;overflow:hidden;background:var(--ink);color:var(--lime);transition:background .5s var(--out),color .5s var(--out)}
 .pm-btn em{position:absolute;inset:0;display:grid;place-items:center;transition:transform .55s var(--out)}
@@ -241,4 +244,4 @@ footer img{height:clamp(28px,1.6vw + 14px,44px);width:auto}
 .pm-btn:hover em:first-child,.pm-btn:focus-visible em:first-child{transform:translateX(120%)}
 .pm-btn:hover em+em,.pm-btn:focus-visible em+em{transform:none}
 .pm-btn:active{transform:scale(.97)}
-@media(max-width:560px){.pmore{flex-direction:column;align-items:stretch;gap:14px}.pm-note{text-align:center}.pm-btn{justify-content:space-between}}
+@media(max-width:560px){.pmore{flex-direction:column;align-items:center;gap:20px;margin-top:26px;padding-top:0;border-top:0}.pm-note{justify-items:center;text-align:center}.pm-btn{justify-content:space-between;gap:26px;min-width:min(250px,100%);padding-left:26px}}

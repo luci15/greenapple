@@ -162,3 +162,4 @@
 - 2026-12-20 phone home navbar: full menu at top of hero, folds on scroll, restores at top. Checked 375 and 320px, scroll fold/restore, about/products pages unchanged. Local commit.
 - 2026-12-20 navbar glass rework: scroll-driven --p transition, richer glass at top, gliding active indicator (navfx.js on all pages), phone two-row→fold. Verified desktop+phone scroll sequence and inner pages. Local commit.
 - 2026-12-20 home products: added themed View more button (links to products.html) + shown-count note. Checked desktop, narrow width, click destination. Local commit.
+- 2026-12-20 View more row: phone redesign (centred compact pill, progress bar, no double divider). Checked 375, 320, desktop. Local commit.

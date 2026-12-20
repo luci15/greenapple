@@ -134,3 +134,4 @@
 
 ## Home "View more" (2026-12-20)
 - Under the home products list/preview (`#products`): a row with "N of 18 categories shown" (N = featured count, set in main.js from `P.length`) and a lime pill "View more" with an ink arrow chip → `products.html`. Hover/focus: pill turns ink, chip turns lime, arrow slides through. Stacks full-width on phones (≤560px). Styles: `.pmore/.pm-note/.pm-btn` at end of styles.css.
+- Phone (≤560px): centred stack — note + thin progress bar (fill = featured/18, `--f` set in main.js), then a compact 250px-min pill; no extra divider. Desktop keeps note left, pill right.
