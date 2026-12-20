@@ -152,3 +152,4 @@
 - The blue outline on × / the tile was the browser's default focus ring: open focuses #lbClose and close returns focus to the opener. `focusEl()` in products.js tracks keyboard vs pointer (keydown/pointerdown); after a mouse/touch open/close it adds `.noring` (no outline). Keyboard users get a themed ring (lime inside `.lb`, forest elsewhere) from `:focus-visible` rules at the end of products.css.
 - Do NOT name helper classes `.q`: `.q` already exists (quote style with min-height) and stretched the × into an oval.
 - Timings (open): drop shrink .32s power2.inOut, pulse .07s, bloom .5s, content fade .28s, picture .55s / details .5s stagger .06 delay .16. (close): content fade .1s, disc shrink .38s, clone grow .34s. Measured click→done ≈1.17s open (incl. image decode), ≈0.83s close (was ≈1.6s / ≈1.3s).
+- Phone nav (home, top): logo→menu row gap increased 10px→18px (pill top 66.5px at p=0, nav height 119.5px, headline top 136px); folded end state unchanged.

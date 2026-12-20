@@ -65,9 +65,9 @@ em,.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400
   .about-page header.nav.solid .pill{background:var(--deep)}
 
   /* home: the pill is scroll-driven. --p 0 = full-width second row, 1 = small pill beside the logo */
-  .nav.morph{--np:calc(var(--gut) + var(--in));display:flex;align-items:flex-start;padding:0 var(--np);height:calc(111.5px - 48.5px*var(--p))}
+  .nav.morph{--np:calc(var(--gut) + var(--in));display:flex;align-items:flex-start;padding:0 var(--np);height:calc(119.5px - 56.5px*var(--p))}
   .nav.morph .logo{margin-top:14.5px}
-  .nav.morph .pill{position:absolute;right:var(--np);top:calc(58.5px - 48.5px*var(--p));height:43px;box-sizing:border-box;overflow:hidden;justify-content:space-between;gap:0;padding:4px;
+  .nav.morph .pill{position:absolute;right:var(--np);top:calc(66.5px - 56.5px*var(--p));height:43px;box-sizing:border-box;overflow:hidden;justify-content:space-between;gap:0;padding:4px;
     width:calc((100% - 2*var(--np))*(1 - var(--p)) + var(--w1,176px)*var(--p))}
   .nav.morph .pill a{flex:1 1 auto;text-align:center;white-space:nowrap;padding:0 calc(4px + 10px*var(--p));line-height:33px;margin:0 calc(1px*var(--p));
     font-size:calc(10px + 1px*var(--p));letter-spacing:calc(.05em + .03em*var(--p))}
@@ -244,7 +244,7 @@ footer img{height:clamp(28px,1.6vw + 14px,44px);width:auto}
   .bg-grid{grid-template-columns:1fr 1fr;grid-auto-rows:auto}
   .cell{min-height:168px}
   .cell.img{min-height:220px}
-  .fhero{--ht:128px}
+  .fhero{--ht:136px}
   .sec{padding-top:36px;padding-bottom:36px}
   .pv{height:46vh;min-height:300px}
   .prow .b{font-size:10px}
