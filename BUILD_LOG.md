@@ -169,3 +169,4 @@
 - 2026-12-20 phone nav: more space between logo and menu row (10→18px). Verified 375px. Local commit.
 - 2026-12-20 viewer: open animation tuned to ≈1.1s (visible dot then bloom), hover preload of big image. Local commit.
 - 2026-12-20 admin: live preview in testimonial editor (home + about, desktop/phone, full size) and 'Preview changes' on the Pages editor (real page, unsaved text outlined). Tested 1280 + 375. Local commit.
+- 2026-12-23 founder photo: closer crop, brighter, AI-upscaled to 1040x1300. Checked on About page. Local commit.

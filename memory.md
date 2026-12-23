@@ -164,3 +164,8 @@
 - `layer()` now takes an optional class (`wide` drawer, `pvbig` modal). Admin CSP (`default-src 'self'`) blocks inline scripts in the iframe, so previews are patched from the parent (same-origin) — don't add scripts to the srcdoc.
 - server.js `trackVisit` ignores `?adminpreview=1` (takes effect after the next server restart).
 - Pitfall: a 1200px iframe inside a grid/modal widens an `auto` track → use `minmax(0,1fr)` + `min-width:0`.
+
+## Founder photo (2026-12-23)
+- img/pranav.webp replaced: close-up crop (142,33,558,553 of the old 709x1062 original) → Canva AI 4x upscale → midtone brighten (gamma .78, slight warmth) → 1040x1300. Matches jeenal.webp framing/brightness. Old photo is in git history.
+- Higgsfield credits were 0.28 on this date (an image edit needs 0.75).
+- After a session restart the local server is stopped: `PORT=5173 node server.js` in the repo.
